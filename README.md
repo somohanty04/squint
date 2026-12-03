@@ -24,3 +24,11 @@ You need a Mac with Xcode 15 or later.
 If you change the project settings, edit `ipad/project.yml` and regenerate the project with [XcodeGen](https://github.com/yonaskolb/XcodeGen): `cd ipad && xcodegen generate`.
 
 The optional Claude coach notes need your own Anthropic API key. Enter it in the app's Settings; it is stored in the iPad's Keychain and only sent to Anthropic. No key is included in this repository.
+
+## Example image credit
+
+The website's example face is "Joerie Orlov, kop" (24 November 1986), photographed by Rob Croes for Anefo,
+from the Nationaal Archief collection, released under CC0 and hosted on
+[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Joerie_Orlov_,_kop,_Bestanddeelnr_933-8226_(headshot).jpg).
+The example "beginner drawing" is generated from it by `tools/make_photo_examples.py`.
+The iPad app still uses the illustrated face from `tools/make_examples.py`.
