@@ -3,247 +3,382 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Squint Value Coach</title>
+<title>Squint Drawing Coach</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: a working bench of three steps, each a picture on the left and its controls on the right; stacks to one column on phones. */
+/* World: an art-studio sketchbook. Cream paper, paint-tube colours: sap green, yellow ochre and rose madder mark the three steps;
+   ultramarine and burnt orange are reserved for the two feedback meanings (shade darker / too dark). */
 :root{
-  --paper:#F4F5F3; --surface:#FFFFFF; --ink:#1F2228; --muted:#5F6670; --rule:#D8DBDE;
-  --blue:#2A82BC; --blue-soft:#E2EFF7; --red:#C2522A; --red-soft:#F7E4DA; --ok:#2E7D4F;
-  --display:'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
-  --body:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --mono:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --paper:#F4ECDD; --paper-2:#EADFCB; --surface:#FFFBF3; --ink:#2A221C; --muted:#6A5C4E; --rule:#E0D3BE;
+  --sage:#52704A; --sage-soft:#E3EAD8; --ochre:#C28A1E; --ochre-ink:#7A5306; --ochre-soft:#F7E7C2;
+  --rose:#A3466B; --rose-soft:#F6E1E8; --ultra:#3550A8; --ultra-soft:#E1E6F6; --sienna:#BD5226; --sienna-soft:#F8E0D2;
+  --on-c:#FFFBF3; --shadow:0 1px 2px rgba(60,40,20,.06), 0 10px 30px -12px rgba(60,40,20,.22);
+  --display:'Young Serif', Georgia, serif;
+  --body:'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --paper:#14161A; --surface:#1C1F24; --ink:#E7E9EC; --muted:#9CA3AD; --rule:#30343B;
-  --blue:#6AB6E4; --blue-soft:#1B2C38; --red:#EE8A5C; --red-soft:#382219; --ok:#6CC596; color-scheme:dark; } }
+  --paper:#1E1915; --paper-2:#29221C; --surface:#2A231D; --ink:#F2E9DA; --muted:#BDAE99; --rule:#40362C;
+  --sage:#A3C292; --sage-soft:#2C3527; --ochre:#E4B452; --ochre-ink:#E4B452; --ochre-soft:#3B3019;
+  --rose:#E790B2; --rose-soft:#3B2531; --ultra:#97ACF0; --ultra-soft:#232B46; --sienna:#F09466; --sienna-soft:#40271B;
+  --on-c:#1E1915; --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 30px -12px rgba(0,0,0,.6); color-scheme:dark; } }
 :root[data-theme="dark"]{
-  --paper:#14161A; --surface:#1C1F24; --ink:#E7E9EC; --muted:#9CA3AD; --rule:#30343B;
-  --blue:#6AB6E4; --blue-soft:#1B2C38; --red:#EE8A5C; --red-soft:#382219; --ok:#6CC596; color-scheme:dark; }
+  --paper:#1E1915; --paper-2:#29221C; --surface:#2A231D; --ink:#F2E9DA; --muted:#BDAE99; --rule:#40362C;
+  --sage:#A3C292; --sage-soft:#2C3527; --ochre:#E4B452; --ochre-ink:#E4B452; --ochre-soft:#3B3019;
+  --rose:#E790B2; --rose-soft:#3B2531; --ultra:#97ACF0; --ultra-soft:#232B46; --sienna:#F09466; --sienna-soft:#40271B;
+  --on-c:#1E1915; --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 30px -12px rgba(0,0,0,.6); color-scheme:dark; }
 
-body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 64px}
-header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
-h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,40px);letter-spacing:-0.02em;margin:0;line-height:1.05}
-h1 span{color:var(--blue)}
-header p{margin:0;color:var(--muted);max-width:62ch;text-wrap:pretty}
-section.step{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px 32px;padding-block:28px;border-bottom:1px solid var(--rule)}
-@media (max-width:820px){ section.step{grid-template-columns:minmax(0,1fr)} }
-.step-head{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.step-no{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}
-h2{font-family:var(--display);font-weight:600;font-size:22px;margin:0;text-wrap:balance}
-.step-head p{margin:0;color:var(--muted);flex-basis:100%;max-width:70ch}
-.badge{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue)}
-.frame{background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden;min-width:0}
-.frame canvas{display:block;width:100%;height:auto}
-#editor{touch-action:none;cursor:crosshair}
+*{box-sizing:border-box}
+html{background:var(--paper)}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  background-image:radial-gradient(rgba(120,90,50,.07) 1px, transparent 1.2px);background-size:22px 22px}
+::selection{background:var(--ochre-soft);color:var(--ink)}
+.wrap{max-width:1160px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:24px 56px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:26px}
+.brand{display:flex;align-items:center;gap:14px}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,5vw,46px);letter-spacing:-0.01em;margin:0;line-height:1}
+.dabs{display:flex;gap:4px}
+.dabs i{width:12px;height:12px;border-radius:50% 45% 55% 50%}
+.dabs i:nth-child(1){background:var(--sage)} .dabs i:nth-child(2){background:var(--ochre)} .dabs i:nth-child(3){background:var(--rose)}
+.tagline{margin:0;color:var(--muted);font-size:17px;max-width:46ch;text-wrap:pretty}
+header .tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+/* tabs: sketchbook index tabs, one per step */
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;position:relative;z-index:1}
+.tab{--c:var(--sage);--soft:var(--sage-soft);font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;
+  padding:14px 16px 16px;border:0;border-radius:16px 16px 0 0;background:var(--paper-2);color:var(--muted);
+  border-top:5px solid transparent;transition:background .2s, color .2s}
+.tab.t2{--c:var(--ochre);--soft:var(--ochre-soft)} .tab.t3{--c:var(--rose);--soft:var(--rose-soft)}
+.tab .num{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-size:18px;
+  background:var(--surface);color:var(--c);flex:none;border:2px solid var(--c)}
+.tab .tl{display:flex;flex-direction:column;line-height:1.2;font-weight:600;font-size:16px;min-width:0}
+.tab .tl small{font-weight:400;font-size:13px;color:var(--muted)}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--surface);color:var(--ink);border-top-color:var(--c)}
+.tab[aria-selected="true"] .num{background:var(--c);color:var(--on-c)}
+.tab.done .num::after{content:''}
+.tab:focus-visible{outline:3px solid var(--c);outline-offset:-3px}
+
+/* step panel */
+.step{--c:var(--sage);--soft:var(--sage-soft);background:var(--surface);border-radius:0 0 20px 20px;box-shadow:var(--shadow);padding:28px clamp(16px,3vw,36px) 32px}
+.step.t2{--c:var(--ochre);--soft:var(--ochre-soft)} .step.t3{--c:var(--rose);--soft:var(--rose-soft)}
+.step[hidden]{display:none}
+.intro{max-width:62ch;margin-bottom:22px}
+h2{font-family:var(--display);font-weight:400;font-size:clamp(26px,3.4vw,34px);line-height:1.15;margin:0 0 6px;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:17px;text-wrap:pretty}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 36px;align-items:start}
+@media (max-width:860px){ .grid{grid-template-columns:minmax(0,1fr)} }
 .side{display:flex;flex-direction:column;gap:18px;min-width:0}
-.field{display:flex;flex-direction:column;gap:8px}
-.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--surface)}
-.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;min-height:40px}
-.seg button+button{border-left:1px solid var(--rule)}
-.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
-.btn{font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer}
-.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-:root[data-theme="dark"] .btn.primary{color:#0E1A22}
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .btn.primary{color:#0E1A22} }
+figure{margin:0}
+.frame{background:var(--paper);border-radius:14px;overflow:hidden;min-width:0;box-shadow:inset 0 0 0 1px var(--rule)}
+.frame canvas{display:block;width:100%;height:auto}
+.cap{font-size:14px;color:var(--muted);margin:10px 2px 0;display:flex;gap:8px;align-items:flex-start}
+#editor{touch-action:none;cursor:grab}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--ink);vertical-align:middle;margin-left:8px;font-family:var(--body)}
+
+/* buttons */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:inherit;font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;
+  border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;transition:background .15s, border-color .15s, transform .15s}
+.btn:hover{border-color:var(--ink)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:var(--on-c)}
+.step.t2 .btn.primary{color:#2A1E05}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.big{min-height:56px;font-size:17px;padding:12px 24px;width:100%}
+.btn.quiet{border-color:transparent;background:transparent;padding-inline:10px}
+.btn.quiet:hover{background:var(--paper-2)}
 .btn:disabled{opacity:.5;cursor:default}
-button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--c,var(--ultra));outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-input[type=range]{width:100%;accent-color:var(--blue)}
-.hint{font-size:13px;color:var(--muted);margin:0}
-.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
-.legend li{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;padding:8px 12px}
-.legend li+li{border-top:1px solid var(--rule)}
-.sw{width:28px;height:20px;border-radius:4px;border:1px solid var(--rule)}
-.grade{font-family:var(--mono);font-size:12px;color:var(--muted)}
-.pct{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
-.callout{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--blue-soft);font-size:14px}
-.callout b{font-weight:600}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
-.stat{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
-.stat .v{font-family:var(--display);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
-.stat .k{font-size:12px;color:var(--muted)}
-.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
-.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
-.key .k1{background:repeating-linear-gradient(135deg,var(--blue) 0 2px,transparent 2px 5px);border:1px solid var(--blue)}
-.key .k2{background:var(--red-soft);border:2px solid var(--red)}
-.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.notes li{padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
-.notes h3{font-size:15px;font-weight:600;margin:0 0 2px}
-.notes p{margin:0;font-size:14px;color:var(--ink)}
-.notes .where{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:4px}
-.drill{padding:14px 16px;border-radius:10px;border:1px dashed var(--blue);background:var(--surface)}
-.drill h3{margin:0 0 6px;font-size:15px;font-weight:600}
-.drill ol{margin:0;padding-left:20px;font-size:14px}
-.drill .mins{font-family:var(--mono);font-size:12px;color:var(--blue)}
-.ai{display:flex;flex-direction:column;gap:12px;padding-top:6px;border-top:1px solid var(--rule)}
-.ai h3{font-family:var(--display);font-size:18px;margin:0;font-weight:600}
-.status{font-size:13px;color:var(--muted);min-height:1.5em;margin:0}
-.status.err{color:var(--red)}
-.working{padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);border-radius:0 8px 8px 0;font-size:14px}
-footer{padding-top:20px;color:var(--muted);font-size:13px;max-width:70ch}
-header .tools{margin-left:auto;display:flex;gap:8px}
-.card{padding:12px 14px;border-radius:10px;font-size:14px}
-.card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.link{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;padding:6px 0;text-decoration:underline;text-decoration-color:var(--c,var(--muted));text-decoration-thickness:2px;text-underline-offset:4px}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}
+
+/* bits */
+.label{font-size:14px;font-weight:700;color:var(--ink);margin:0}
+.hint{font-size:14px;color:var(--muted);margin:0;text-wrap:pretty}
+.status{font-size:14px;color:var(--muted);min-height:0;margin:0}
+.status:empty{display:none}
+.status.err{color:var(--sienna)}
+.field{display:flex;flex-direction:column;gap:8px}
+.sun{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:14px;background:var(--ochre-soft);font-size:15px}
+.sun .ic{width:38px;height:38px;border-radius:50%;background:#F3C34A;display:grid;place-items:center;flex:none;color:#5A3D00}
+.sun b{font-weight:700}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.legend li{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:6px 4px}
+.sw{width:34px;height:26px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.legend .nm{font-weight:600;line-height:1.25}
+.legend .nm small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.legend .pct{font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
+details.more{border-radius:14px;background:var(--paper);padding:0 16px}
+details.more>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:50px;font-weight:600}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary::after{content:'';margin-left:auto;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-3px);transition:transform .2s}
+details.more[open]>summary::after{transform:rotate(-135deg)}
+details.more .inner{display:flex;flex-direction:column;gap:16px;padding:4px 0 18px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--paper-2)}
+.seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:8px 14px;cursor:pointer;min-height:40px;border-radius:9px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(60,40,20,.18)}
+input[type=range]{width:100%;accent-color:var(--c)}
+.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.howto{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+.howto li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;counter-increment:s}
+.howto li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center;font-family:var(--display);font-size:15px}
+.howto b{display:block}
+.howto span{color:var(--muted);font-size:15px}
+
+/* feedback */
+.key{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.key span{display:inline-flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:999px;font-size:15px;font-weight:600}
+.key .kd{background:var(--ultra-soft)} .key .kl{background:var(--sienna-soft)}
+.key i{width:22px;height:22px;border-radius:6px;flex:none}
+.key .kd i{background:repeating-linear-gradient(135deg,var(--ultra) 0 2.5px,transparent 2.5px 6px);box-shadow:inset 0 0 0 2px var(--ultra)}
+.key .kl i{background:color-mix(in srgb, var(--sienna) 25%, transparent);box-shadow:inset 0 0 0 2.5px var(--sienna)}
+.score{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:var(--paper)}
+.score .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score .big b{font-family:var(--display);font-weight:400;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.score .big span{font-size:17px;font-weight:600}
+.bar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--paper-2)}
+.bar i{display:block;height:100%;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.bar .bm{background:var(--sage)} .bar .bl{background:var(--ultra)} .bar .bd{background:var(--sienna)}
+.barkey{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--muted)}
+.barkey span{display:inline-flex;align-items:center;gap:6px}
+.barkey i{width:10px;height:10px;border-radius:50%}
+.barkey b{color:var(--ink);font-variant-numeric:tabular-nums}
+.card{padding:16px 18px;border-radius:16px;font-size:15px}
+.card h3{margin:0 0 4px;font-size:18px;font-weight:700;line-height:1.3}
 .card p{margin:0}
-.card.good{background:var(--surface);border-left:3px solid var(--ok)}
-.card.good .tag{color:var(--ok)}
-.card.focus{background:var(--blue-soft);border:2px solid var(--blue)}
-.card.focus h3{font-family:var(--display);font-size:19px}
-.card.warn{background:var(--red-soft);border:1px solid var(--red)}
-.card.warn ul{margin:6px 0 10px;padding-left:18px}
-.tag{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);display:block;margin-bottom:2px}
-.saved{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.link{font:inherit;background:none;border:0;color:var(--blue);cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
-dialog{border:1px solid var(--rule);border-radius:14px;background:var(--surface);color:var(--ink);padding:0;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
-dialog::backdrop{background:rgba(10,12,16,.45)}
-.dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
-.dlg h2{font-size:24px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-bottom:6px}
+.card.good{background:var(--sage-soft)} .card.good .tag{color:var(--sage)}
+.card.focus{background:var(--rose-soft);padding:20px}
+.card.focus .tag{color:var(--rose)}
+.card.focus h3{font-family:var(--display);font-weight:400;font-size:24px}
+.card.warn{background:var(--sienna-soft)}
+.card.warn ul{margin:8px 0 14px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.notes h3{font-size:16px;font-weight:700;margin:0 0 2px}
+.notes p{margin:0;font-size:15px}
+.notes .where{font-size:13px;color:var(--muted);margin-bottom:2px}
+.drill{padding:16px 18px;border-radius:16px;background:var(--ochre-soft)}
+.drill h3{margin:0 0 2px;font-size:17px;font-weight:700}
+.drill ol{margin:8px 0 0;padding-left:22px;font-size:15px;display:flex;flex-direction:column;gap:4px}
+.drill .mins{font-size:13px;font-weight:600;color:var(--ochre-ink)}
+.ai{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;border:1.5px dashed var(--rule)}
+.ai h3{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+.working{padding:12px 16px;background:var(--sage-soft);border-radius:12px;font-size:15px}
+.saved{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+footer{padding-top:22px;color:var(--muted);font-size:14px;max-width:72ch;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+
+/* dialogs */
+dialog{border:0;border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 48px);box-shadow:0 30px 80px -20px rgba(40,25,10,.45)}
+dialog::backdrop{background:rgba(42,30,20,.5)}
+.dlg{padding:26px 26px 22px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:28px;margin:0}
 .dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.dlg ul.facts{margin:0;padding:12px 14px 12px 32px;background:var(--paper);border-radius:10px;font-size:14px;display:flex;flex-direction:column;gap:6px}
-.guide-img{width:100%;border-radius:10px;border:1px solid var(--rule);display:block}
-.dots{display:flex;gap:6px;justify-content:center}
-.dots i{width:8px;height:8px;border-radius:50%;background:var(--rule)}
-.dots i.on{background:var(--blue)}
+.dlg ul.facts{margin:0;padding:14px 16px 14px 34px;background:var(--paper);border-radius:14px;font-size:15px;display:flex;flex-direction:column;gap:8px}
+.guide-img{width:100%;border-radius:14px;display:block;background:var(--paper)}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--rule)}
+.dots i:nth-child(1).on{background:var(--sage)} .dots i:nth-child(2).on{background:var(--ochre)} .dots i:nth-child(3).on{background:var(--rose)}
+#guideDlg .btn.primary{--c:var(--ink);background:var(--ink);border-color:var(--ink);color:var(--surface)}
 .trend svg{width:100%;height:auto;display:block}
 .hist-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.hist-list li{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--rule);border-radius:10px}
-.hist-list img{width:96px;height:72px;object-fit:cover;border-radius:6px;display:block}
-.hist-list .m{font-weight:600}
-.hist-list .d{font-size:12px;color:var(--muted)}
+.hist-list li{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;padding:8px;border-radius:14px;background:var(--paper)}
+.hist-list img{width:96px;height:72px;object-fit:cover;border-radius:9px;display:block}
+.hist-list .m{font-weight:700}
+.hist-list .d{font-size:13px;color:var(--muted)}
 .ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.ba select{font:inherit;font-size:14px;width:100%;padding:8px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);min-height:42px}
-.ba img{width:100%;border-radius:8px;border:1px solid var(--rule);margin-top:8px;display:block}
-.pill{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--blue-soft);color:var(--blue);margin-left:6px}
-@media (prefers-reduced-motion: no-preference){ .btn,.seg button{transition:background .15s, color .15s} }
+.ba select{font:inherit;font-size:14px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--rule);background:var(--surface);color:var(--ink);min-height:44px}
+.ba img{width:100%;border-radius:10px;margin-top:8px;display:block}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--ochre-soft);color:var(--ink);margin-left:8px}
+.facts b{font-weight:700}
+
+@media (max-width:640px){
+  .tab{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 10px 12px}
+  .tab .tl{font-size:14px} .tab .tl small{display:none}
+  .tagline{font-size:15px}
+  .score .big b{font-size:38px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important} }
 </style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-5.5v-1a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L5 15.5a1.5 1.5 0 0 1 2.5-1.6L8 14.5"/></symbol>
+</svg>
 
 <div class="wrap">
   <header>
-    <h1>Squint<span>.</span></h1>
-    <p>A value coach for pencil drawing. It shows you where the lights and shadows go, then checks a photo of your drawing against the reference.</p>
+    <div class="brand"><h1>Squint</h1><span class="dabs" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <p class="tagline">Learn to shade with a pencil. Draw from a photo, snap your drawing, and see exactly where to go darker or lighter.</p>
     <div class="tools">
-      <button class="btn" id="histBtn">History</button>
-      <button class="btn" id="guideBtn">How it works</button>
+      <button class="btn quiet" id="histBtn"><svg class="i"><use href="#i-clock"/></svg>My progress</button>
+      <button class="btn quiet" id="guideBtn"><svg class="i"><use href="#i-help"/></svg>How it works</button>
     </div>
   </header>
 
-  <section class="step" id="s1">
-    <div class="step-head">
-      <span class="step-no">Step 1</span><h2>Reference and value map</h2>
-      <span class="badge" id="refBadge">Example</span>
-      <p>Pick a photo to draw from. The value map groups it into a few tones so you can see the big shapes of light and shadow, the way artists squint at a subject.</p>
-    </div>
-    <div class="frame"><canvas id="refCanvas" width="600" height="450" aria-label="Reference value map"></canvas></div>
-    <div class="side">
-      <div class="row">
-        <label class="btn primary" for="refFile">Choose reference photo<input class="sr" type="file" id="refFile" accept="image/*"></label>
-        <button class="btn" id="refExample">Use example</button>
-      </div>
-      <p class="status" id="refStatus"></p>
-      <div class="field">
-        <span class="label" id="viewLbl">Show</span>
-        <div class="seg" role="group" aria-labelledby="viewLbl" id="viewSeg">
-          <button data-v="map" aria-pressed="true">Value map</button>
-          <button data-v="trace" aria-pressed="false">Guide lines</button>
-          <button data-v="photo" aria-pressed="false">Photo</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="label" id="toneLbl">Tones</span>
-        <div class="seg" role="group" aria-labelledby="toneLbl" id="toneSeg">
-          <button data-n="3" aria-pressed="false">3</button>
-          <button data-n="4" aria-pressed="false">4</button>
-          <button data-n="5" aria-pressed="true">5</button>
-        </div>
-      </div>
-      <div class="field">
-        <label class="label" for="squint">Squint</label>
-        <input type="range" id="squint" min="0" max="10" step="1" value="4">
-        <p class="hint">More squint hides detail so only the big tone shapes stay.</p>
-      </div>
-      <div class="callout" id="lightOut"></div>
-      <ul class="legend" id="legend"></ul>
-    </div>
-  </section>
+  <nav class="tabs" role="tablist" aria-label="Steps">
+    <button class="tab t1" role="tab" id="tab1" aria-controls="s1" aria-selected="true" data-step="0"><span class="num">1</span><span class="tl">Pick a photo<small>to draw from</small></span></button>
+    <button class="tab t2" role="tab" id="tab2" aria-controls="s2" aria-selected="false" tabindex="-1" data-step="1"><span class="num">2</span><span class="tl">Draw &amp; snap<small>a photo of your drawing</small></span></button>
+    <button class="tab t3" role="tab" id="tab3" aria-controls="s3" aria-selected="false" tabindex="-1" data-step="2"><span class="num">3</span><span class="tl">See what to fix<small>darker here, lighter there</small></span></button>
+  </nav>
 
-  <section class="step" id="s2">
-    <div class="step-head">
-      <span class="step-no">Step 2</span><h2>Photo of your drawing</h2>
-      <span class="badge" id="drawBadge">Example</span>
-      <p>Draw on paper, then take a photo. Drag the four blue corners so they frame the same area as the reference. The app straightens the photo before comparing.</p>
+  <section class="step t1" id="s1" role="tabpanel" aria-labelledby="tab1">
+    <div class="intro">
+      <h2>Pick a photo to draw from <span class="badge" id="refBadge">Example</span></h2>
+      <p>Squint turns your photo into a few simple shades of grey, so you can see the big shapes of light and shadow before you start. (Artists do this by squinting, hence the name.)</p>
     </div>
-    <div class="frame"><canvas id="editor" width="900" height="675" aria-label="Your drawing photo with corner handles"></canvas></div>
-    <div class="side">
-      <div class="row">
-        <label class="btn primary" for="drawFile">Take or choose photo<input class="sr" type="file" id="drawFile" accept="image/*"></label>
-        <button class="btn" id="drawExample">Use example</button>
-      </div>
-      <p class="status" id="drawStatus"></p>
-      <div class="row">
-        <button class="btn" id="autoCorners">Find paper edges</button>
-        <button class="btn" id="resetCorners">Reset corners</button>
-      </div>
-      <p class="hint">Tips: shoot from straight above in even light, with no shadow from your phone across the page. Frame the drawing the same way as the reference.</p>
-      <button class="btn primary" id="goCompare">Check my values</button>
-      <p class="hint" id="checkNote"></p>
-    </div>
-  </section>
-
-  <section class="step" id="s3">
-    <div class="step-head">
-      <span class="step-no">Step 3</span><h2>Feedback</h2>
-      <p>Blue hatching marks areas to make darker. Orange marks areas to keep lighter.</p>
-    </div>
-    <div class="side">
-      <div class="frame"><canvas id="fbCanvas" width="600" height="450" aria-label="Feedback on your drawing"></canvas></div>
-      <div class="row">
-        <div class="seg" role="group" aria-label="Feedback view" id="fbSeg">
-          <button data-v="feedback" aria-pressed="true">Feedback</button>
-          <button data-v="yours" aria-pressed="false">Your values</button>
-          <button data-v="ref" aria-pressed="false">Reference values</button>
-        </div>
-      </div>
-      <div class="key"><span><i class="k1"></i>Go darker</span><span><i class="k2"></i>Keep lighter</span></div>
-    </div>
-    <div class="side">
-      <div class="card warn" id="photoWarn" hidden>
-        <h3>Retake the photo for accurate feedback</h3>
-        <ul id="warnList"></ul>
-        <div class="row"><button class="btn primary" id="retake">Retake in step 2</button><button class="btn" id="showAnyway">Show feedback anyway</button></div>
-      </div>
-      <div id="fbBody">
-        <div class="side">
-          <p class="status err" id="mayBeOff" hidden>This photo may give less accurate feedback.</p>
-          <div class="card good"><span class="tag">What's working</span><p id="working"></p></div>
-          <div class="card focus"><span class="tag">Tonight's one thing</span><h3 id="focusT"></h3><p id="focusB"></p></div>
-          <div class="stats" id="stats"></div>
-          <div class="field" id="moreWrap"><span class="label">Also worth a look</span><ul class="notes" id="notes"></ul></div>
-          <div class="drill" id="drill"></div>
-          <div class="saved" id="saved" hidden><span>Saved to History in this browser.</span><button class="link" id="seeProgress">See progress</button></div>
-        </div>
-      </div>
-      <div class="ai">
-        <h3>Coach notes from Claude</h3>
-        <p class="hint" id="aiHint">Optional. Claude looks at both photos and the measurements, then writes notes in plain words. You'll be asked before anything is sent.</p>
+    <div class="grid">
+      <figure>
+        <div class="frame"><canvas id="refCanvas" width="600" height="450" aria-label="Your photo simplified into a few shades"></canvas></div>
+        <figcaption class="cap">The yellow dot and arrow show where the light comes from.</figcaption>
+      </figure>
+      <div class="side">
         <div class="row">
-          <button class="btn primary" id="aiBtn" hidden>Ask Claude for coach notes</button>
-          <button class="btn" id="aiStop" hidden>Stop</button>
+          <label class="btn primary" for="refFile"><svg class="i"><use href="#i-image"/></svg>Choose a photo<input class="sr" type="file" id="refFile" accept="image/*"></label>
+          <button class="btn" id="refExample">Use the example ball</button>
         </div>
-        <p class="status" id="aiStatus" aria-live="polite"></p>
-        <div id="aiOut"></div>
+        <p class="status" id="refStatus"></p>
+        <div class="sun" id="lightOut"></div>
+        <div class="field">
+          <h3 class="label">The shades in this photo, light to dark</h3>
+          <ul class="legend" id="legend"></ul>
+          <p class="hint">Pencil letters: <b>H</b> pencils are hard and light, <b>B</b> pencils are soft and dark. Bigger numbers go further. Any pencil works to start.</p>
+        </div>
+        <details class="more">
+          <summary>Change how the map looks</summary>
+          <div class="inner">
+            <div class="field">
+              <span class="label" id="viewLbl">Show</span>
+              <div class="seg" role="group" aria-labelledby="viewLbl" id="viewSeg">
+                <button data-v="map" aria-pressed="true">Shades</button>
+                <button data-v="trace" aria-pressed="false">Outlines on photo</button>
+                <button data-v="photo" aria-pressed="false">Original photo</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" id="toneLbl">Number of shades</span>
+              <div class="seg" role="group" aria-labelledby="toneLbl" id="toneSeg">
+                <button data-n="3" aria-pressed="false">3, easiest</button>
+                <button data-n="4" aria-pressed="false">4</button>
+                <button data-n="5" aria-pressed="true">5</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="label" for="squint">Detail</label>
+              <input type="range" id="squint" min="0" max="10" step="1" value="4">
+              <div class="ends"><span>More detail</span><span>Bigger, simpler shapes</span></div>
+            </div>
+          </div>
+        </details>
+        <button class="btn primary big" data-go="1">Next: draw it on paper<svg class="i"><use href="#i-arrow"/></svg></button>
       </div>
     </div>
   </section>
 
-  <footer>Your photos and history stay in this browser. They are only sent to Claude when you agree and press “Ask Claude for coach notes”, and are never used to train AI.
+  <section class="step t2" id="s2" role="tabpanel" aria-labelledby="tab2" hidden>
+    <div class="intro">
+      <h2>Draw it on paper, then take a photo <span class="badge" id="drawBadge">Example</span></h2>
+      <p>Use any pencil and paper. When you've finished shading, photograph your drawing so Squint can compare it with the photo from step 1.</p>
+    </div>
+    <div class="grid">
+      <figure>
+        <div class="frame"><canvas id="editor" width="900" height="675" aria-label="Photo of your drawing, with a corner handle at each corner of the paper"></canvas></div>
+        <figcaption class="cap"><svg class="i"><use href="#i-hand"/></svg>Drag the white circles onto the four corners of your paper.</figcaption>
+      </figure>
+      <div class="side">
+        <ol class="howto">
+          <li><div><b>Draw the photo from step 1</b><span>Focus on light and shadow, not perfect outlines.</span></div></li>
+          <li><div><b>Take a photo from straight above</b><span>In even light, with no shadow from your phone or hand.</span></div></li>
+          <li><div><b>Line up the corners</b><span>Squint finds the paper for you. Fix it by dragging if needed.</span></div></li>
+        </ol>
+        <div class="row">
+          <label class="btn" for="drawFile"><svg class="i"><use href="#i-camera"/></svg>Take or choose a photo<input class="sr" type="file" id="drawFile" accept="image/*"></label>
+          <button class="btn quiet" id="drawExample">Use the example drawing</button>
+        </div>
+        <p class="status" id="drawStatus"></p>
+        <details class="more">
+          <summary>Corners look wrong?</summary>
+          <div class="inner"><div class="row">
+            <button class="btn" id="autoCorners">Find the paper again</button>
+            <button class="btn" id="resetCorners">Reset corners</button>
+          </div></div>
+        </details>
+        <div class="field">
+          <button class="btn primary big" id="goCompare"><svg class="i"><use href="#i-check"/></svg>Check my drawing</button>
+          <p class="hint" id="checkNote"></p>
+        </div>
+        <div class="nav"><button class="btn quiet" data-go="0"><svg class="i"><use href="#i-back"/></svg>Back to the photo</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="step t3" id="s3" role="tabpanel" aria-labelledby="tab3" hidden>
+    <div class="intro">
+      <h2>See what to fix</h2>
+      <p>Squint laid your drawing over the photo and compared the shading, area by area. Start with the pink card: one thing to practise tonight.</p>
+    </div>
+    <div class="grid">
+      <div class="side">
+        <div>
+          <div class="key"><span class="kd"><i></i>Shade darker here</span><span class="kl"><i></i>Too dark, lighten here</span></div>
+          <div class="frame"><canvas id="fbCanvas" width="600" height="450" aria-label="Your drawing with areas to shade darker and areas to lighten marked"></canvas></div>
+        </div>
+        <div class="seg" role="group" aria-label="What the picture shows" id="fbSeg">
+          <button data-v="feedback" aria-pressed="true">What to fix</button>
+          <button data-v="yours" aria-pressed="false">Your shades</button>
+          <button data-v="ref" aria-pressed="false">The photo's shades</button>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card warn" id="photoWarn" hidden>
+          <h3>Let's retake that photo first</h3>
+          <p>Feedback from this photo could be wrong, because:</p>
+          <ul id="warnList"></ul>
+          <div class="row"><button class="btn primary" id="retake"><svg class="i"><use href="#i-camera"/></svg>Retake photo</button><button class="btn" id="showAnyway">Show feedback anyway</button></div>
+        </div>
+        <div id="fbBody">
+          <div class="side">
+            <p class="status err" id="mayBeOff" hidden>This photo may give less accurate feedback.</p>
+            <div class="score" id="stats"></div>
+            <div class="card good"><span class="tag"><svg class="i"><use href="#i-star"/></svg>What's working</span><p id="working"></p></div>
+            <div class="card focus"><span class="tag"><svg class="i"><use href="#i-pencil"/></svg>Tonight's one thing</span><h3 id="focusT"></h3><p id="focusB"></p></div>
+            <div class="drill" id="drill"></div>
+            <details class="more" id="moreWrap"><summary id="moreSum">More things to look at</summary><div class="inner"><ul class="notes" id="notes"></ul></div></details>
+            <div class="saved" id="saved" hidden><span>Saved to My progress in this browser.</span><button class="link" id="seeProgress">See my progress</button></div>
+          </div>
+        </div>
+        <div class="ai">
+          <h3>Want a second opinion?</h3>
+          <p class="hint" id="aiHint">Claude can look at both photos and write coaching notes in plain words. Optional; you'll be asked before anything is sent.</p>
+          <div class="row">
+            <button class="btn primary" id="aiBtn" hidden>Ask Claude for notes</button>
+            <button class="btn" id="aiStop" hidden>Stop</button>
+          </div>
+          <p class="status" id="aiStatus" aria-live="polite"></p>
+          <div id="aiOut"></div>
+        </div>
+        <div class="nav"><button class="btn" data-go="1"><svg class="i"><use href="#i-camera"/></svg>Try again with a new photo</button></div>
+      </div>
+    </div>
+  </section>
+
+  <footer><span>Your photos and progress stay in this browser. They're only sent to Claude if you agree and press “Ask Claude for notes”, and are never used to train AI.</span>
     <button class="link" id="resetProto">Reset free checks (prototype)</button></footer>
 </div>
 
@@ -252,25 +387,25 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
     <div class="dlg-head"><span class="label">Welcome to Squint</span><button class="link" id="guideSkip">Skip</button></div>
     <img class="guide-img" id="guideImg" alt="">
     <h2 id="guideT"></h2>
-    <p id="guideB" style="margin:0;color:var(--muted)"></p>
+    <p id="guideB" style="margin:0;color:var(--muted);font-size:17px"></p>
     <div class="dots" id="guideDots"><i></i><i></i><i></i></div>
-    <button class="btn primary" id="guideNext"></button>
+    <button class="btn primary big" id="guideNext"></button>
   </div>
 </dialog>
 
 <dialog id="histDlg" aria-labelledby="histT">
   <div class="dlg">
-    <div class="dlg-head"><h2 id="histT">History</h2><button class="btn" id="histClose">Done</button></div>
-    <p class="hint" id="histEmpty">No checks yet. Each time you press Check my values, the result is saved here so you can see your progress.</p>
+    <div class="dlg-head"><h2 id="histT">My progress</h2><button class="btn" id="histClose">Done</button></div>
+    <p class="hint" id="histEmpty">No checks yet. Each time you press Check my drawing, the result is saved here so you can watch yourself improve.</p>
     <div id="histFull">
-      <div class="field"><span class="label">Match score over time</span><div class="trend" id="trend"></div><p class="hint" id="trendNote"></p></div>
-      <div class="field" style="margin-top:14px"><span class="label">Before and after</span>
+      <div class="field"><span class="label">How closely your shading matched, check by check</span><div class="trend" id="trend"></div><p class="hint" id="trendNote"></p></div>
+      <div class="field" style="margin-top:16px"><span class="label">Compare two drawings</span>
         <div class="ba"><div><select id="baBefore" aria-label="Before"></select><img id="baBeforeImg" alt="Before drawing"></div>
           <div><select id="baAfter" aria-label="After"></select><img id="baAfterImg" alt="After drawing"></div></div>
-        <p style="margin:8px 0 0;font-weight:600" id="baDelta"></p></div>
-      <div class="field" style="margin-top:14px"><span class="label">Checks</span><ul class="hist-list" id="histList"></ul></div>
-      <div class="row" style="margin-top:14px"><button class="btn" id="histDelAll" style="color:var(--red)">Delete all history</button></div>
-      <p class="hint" style="margin-top:6px">History is saved only in this browser. Deleting it removes every saved photo and score.</p>
+        <p style="margin:8px 0 0;font-weight:700" id="baDelta"></p></div>
+      <div class="field" style="margin-top:16px"><span class="label">All checks</span><ul class="hist-list" id="histList"></ul></div>
+      <div class="row" style="margin-top:16px"><button class="btn" id="histDelAll" style="color:var(--sienna)">Delete all</button></div>
+      <p class="hint" style="margin-top:6px">Saved only in this browser. Deleting removes every saved photo and score.</p>
     </div>
   </div>
 </dialog>
@@ -279,8 +414,8 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
   <div class="dlg">
     <h2 id="payT"></h2>
     <p style="margin:0;color:var(--muted)">Unlock Squint once and keep checking your drawings for as long as you like.</p>
-    <ul class="facts"><li>Unlimited checks and history</li><li>AI coach notes, up to a monthly limit</li><li>No subscription, no account</li><li>Checks on the example stay free</li></ul>
-    <button class="btn primary" id="payUnlock"></button>
+    <ul class="facts"><li>Unlimited checks and progress history</li><li>Notes from Claude, up to a monthly limit</li><li>No subscription, no account</li><li>Checks on the example stay free</li></ul>
+    <button class="btn primary big" id="payUnlock" style="--c:var(--rose)"></button>
     <button class="btn" id="payLater">Not now</button>
     <p class="hint">Prototype: Unlock does not charge anything. The real app will use an App Store in-app purchase.</p>
   </div>
@@ -289,14 +424,14 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 <dialog id="aiDlg" aria-labelledby="aiT">
   <div class="dlg">
     <h2 id="aiT">Before Claude looks at your drawing</h2>
-    <p style="margin:0;color:var(--muted)">Coach notes are optional. Everything else in Squint works without them.</p>
+    <p style="margin:0;color:var(--muted)">Notes from Claude are optional. Everything else in Squint works without them.</p>
     <ul class="facts">
-      <li><b>What is sent:</b> your reference photo, the straightened photo of your drawing, the feedback map and the app's measurements.</li>
+      <li><b>What is sent:</b> your reference photo, the straightened photo of your drawing, the feedback picture and Squint's measurements.</li>
       <li><b>Where it goes:</b> Claude, only when you press Ask Claude.</li>
-      <li><b>What it's for:</b> writing your coach notes. Squint never uses your drawings to train AI.</li>
-      <li><b>Your choice:</b> you can withdraw this at any time below the coach notes button.</li>
+      <li><b>What it's for:</b> writing your notes. Squint never uses your drawings to train AI.</li>
+      <li><b>Your choice:</b> you can withdraw this any time, just below the Ask Claude button.</li>
     </ul>
-    <button class="btn primary" id="aiAgree">Agree and get coach notes</button>
+    <button class="btn primary big" id="aiAgree" style="--c:var(--rose)">Agree and get notes</button>
     <button class="btn" id="aiLater">Not now</button>
   </div>
 </dialog>
@@ -304,11 +439,11 @@ dialog::backdrop{background:rgba(10,12,16,.45)}
 <script>
 (() => {
 const TONES = {
-  3: [{n:'Light',g:'Paper or 2H'},{n:'Halftone',g:'HB'},{n:'Shadow',g:'4B'}],
-  4: [{n:'Highlight',g:'Leave paper'},{n:'Light',g:'2H'},{n:'Halftone',g:'HB'},{n:'Shadow',g:'4B'}],
-  5: [{n:'Highlight',g:'Leave paper'},{n:'Light',g:'2H'},{n:'Halftone',g:'HB'},{n:'Core shadow',g:'2B'},{n:'Darkest accent',g:'6B'}]
+  3: [{n:'Light',g:'2H',h:'Bare paper or a 2H pencil'},{n:'Middle grey',g:'HB',h:'HB pencil'},{n:'Dark',g:'4B',h:'4B pencil'}],
+  4: [{n:'White',g:'paper',h:'Leave the paper bare'},{n:'Light grey',g:'2H',h:'2H pencil, light touch'},{n:'Middle grey',g:'HB',h:'HB pencil'},{n:'Dark',g:'4B',h:'4B pencil'}],
+  5: [{n:'White',g:'paper',h:'Leave the paper bare'},{n:'Light grey',g:'2H',h:'2H pencil, light touch'},{n:'Middle grey',g:'HB',h:'HB pencil'},{n:'Dark grey',g:'2B',h:'2B pencil'},{n:'Darkest',g:'6B',h:'6B pencil, in layers'}]
 };
-const BLUE = [42,130,188], ORANGE = [214,98,48];
+const BLUE = [53,80,168], ORANGE = [200,84,36]; /* ultramarine = shade darker, burnt orange = too dark */
 const S = { n:5, squint:4, view:'map', fbView:'feedback', ref:null, photo:null, quad:null, warp:null, cmp:null, maxImages:2,
   drawIsExample:true, problems:[], showAnyway:false };
 const FREE_CHECKS=5, PRICE='$9.99';
@@ -454,14 +589,16 @@ function renderLegend(){
   const ul=$('#legend'); ul.textContent='';
   TONES[S.n].forEach((t,i)=>{ const li=document.createElement('li'), g=toneGrey(i,S.n);
     const sw=document.createElement('span'); sw.className='sw'; sw.style.background=`rgb(${g},${g},${g})`;
-    const nm=document.createElement('span'); nm.textContent=t.n;
-    const gr=document.createElement('span'); gr.className='grade'; gr.textContent=t.g;
-    const pc=document.createElement('span'); pc.className='pct'; pc.textContent=Math.round(S.ref.area[i]*100)+'%';
-    li.append(sw,nm,gr,pc); ul.append(li); });
+    const nm=document.createElement('span'); nm.className='nm'; nm.textContent=t.n;
+    const gr=document.createElement('small'); gr.textContent=t.h; nm.append(gr);
+    const pc=document.createElement('span'); pc.className='pct'; pc.textContent=Math.round(S.ref.area[i]*100)+'% of photo';
+    li.append(sw,nm,pc); ul.append(li); });
   const out=$('#lightOut'); out.textContent='';
-  const b=document.createElement('b');
-  if(S.ref.light){ b.textContent='Light comes from '+S.ref.light.word+'.'; out.append(b,' Shadows fall on the opposite side. The yellow dot and arrow show the direction.'); }
-  else { b.textContent='Light direction is unclear.'; out.append(b,' Try a photo with one strong light, like a lamp or a window.'); }
+  out.insertAdjacentHTML('afterbegin','<span class="ic"><svg class="i"><use href="#i-sun"/></svg></span>');
+  const tx=document.createElement('span'), b=document.createElement('b');
+  if(S.ref.light){ b.textContent='The light comes from '+S.ref.light.word+'.'; tx.append(b,' So shadows fall on the opposite side.'); }
+  else { b.textContent="Can't tell where the light comes from."; tx.append(b,' A photo lit by one lamp or window works best.'); }
+  out.append(tx);
 }
 
 /* ---------- step 2: photo + corners ---------- */
@@ -625,40 +762,41 @@ function renderFeedback(){
   else paintLevels(ctx,R.lv,R.w,R.h,S.n,true);
 }
 function renderStats(){
-  const st=S.cmp.stats, T=TONES[S.n], box=$('#stats'); box.textContent='';
-  [[Math.round(st.match*100)+'%','Values that match'],
-   [Math.round(st.light*100)+'%','Area too light'],
-   [Math.round(st.dark*100)+'%','Area too dark'],
-   [T[st.darkest].n,'Darkest tone you reached (reference: '+T[st.refDarkest].n+')']]
-  .forEach(([v,k])=>{ const d=document.createElement('div'); d.className='stat';
-    const a=document.createElement('span'); a.className='v'; a.textContent=v;
-    const b=document.createElement('span'); b.className='k'; b.textContent=k; d.append(a,b); box.append(d); });
+  const st=S.cmp.stats, T=TONES[S.n], box=$('#stats'), P=x=>Math.round(x*100);
+  const m=P(st.match), l=P(st.light), d=Math.max(0,100-m-l);
+  box.innerHTML=`<div class="big"><b>${m}%</b><span>of your shading matches the photo</span></div>
+    <div class="bar" role="img" aria-label="${m}% matches, ${l}% too light, ${d}% too dark"><i class="bm" style="width:${m}%"></i><i class="bl" style="width:${l}%"></i><i class="bd" style="width:${d}%"></i></div>
+    <div class="barkey"><span><i style="background:var(--sage)"></i>Matches <b>${m}%</b></span><span><i style="background:var(--ultra)"></i>Too light <b>${l}%</b></span><span><i style="background:var(--sienna)"></i>Too dark <b>${d}%</b></span></div>`;
+  const dl=document.createElement('p'); dl.className='hint';
+  dl.textContent = st.darkest<st.refDarkest ? `Your darkest shade: ${T[st.darkest].n.toLowerCase()}. The photo goes down to ${T[st.refDarkest].n.toLowerCase()}.`
+    : `You reached the photo's darkest shade (${T[st.refDarkest].n.toLowerCase()}).`;
+  box.append(dl);
 }
 const REGIONS=['top left','top','top right','left side','middle','right side','bottom left','bottom','bottom right'];
 function measuredNotes(){
   const st=S.cmp.stats, T=TONES[S.n], n=S.n, notes=[]; let drillKind='sphere';
   if(st.darkest<st.refDarkest){
-    notes.push({t:'Push your darkest darks', b:`Your darkest marks only reach ${T[st.darkest].n}. The reference goes down to ${T[st.refDarkest].n}. Switch to a ${T[st.refDarkest].g} pencil and build it up in two or three layers instead of pressing hard once.`});
+    notes.push({t:'Push your darkest darks', b:`Your darkest marks only reach ${T[st.darkest].n}. The photo goes down to ${T[st.refDarkest].n}. Switch to a ${T[st.refDarkest].g} pencil and build it up in two or three layers instead of pressing hard once.`});
     drillKind='scale'; }
   const lightShadows=[]; st.perL.forEach((p,l)=>{ if(l>=Math.floor(n/2) && p.share>0.02 && p.mean<=-0.5) lightShadows.push(`${T[l].n} areas came out as ${T[Math.max(0,Math.round(l+p.mean))].n}`); });
-  if(lightShadows.length) notes.push({t:'Your shadows are too light', b:lightShadows.join('; ')+'. Squint at the reference and match how dark those shapes look, not how dark feels safe.'});
+  if(lightShadows.length) notes.push({t:'Your shadows are too light', b:lightShadows.join('; ')+'. Squint at the photo and match how dark those shapes look, not how dark feels safe.'});
   const burned=[]; st.perL.forEach((p,l)=>{ if(l<=1 && p.share>0.02 && p.mean>=0.5) burned.push(T[l].n); });
   if(burned.length){ notes.push({t:'Protect your lights', b:`Areas that should be ${burned.join(' and ')} have graphite on them. Leave them as bare paper, or lift tone back out with a kneaded eraser.`}); if(drillKind==='sphere') drillKind='lights'; }
   let bi=0,bv=-1; st.reg.forEach((r,i)=>{ const v=r.light+r.dark; if(v>bv){bv=v;bi=i;} });
   const regTotal=st.reg[bi].light+st.reg[bi].dark;
   if(regTotal>0 && notes.length<3){ const way=st.reg[bi].light>=st.reg[bi].dark?'too light':'too dark';
-    notes.push({t:`Look again at the ${REGIONS[bi]}`, b:`That part of the drawing has the biggest difference from the reference. Most of it is ${way}.`}); }
+    notes.push({t:`Look again at the ${REGIONS[bi]}`, b:`That part of the drawing has the biggest difference from the photo. Most of it is ${way}.`}); }
   return {notes:notes.slice(0,3), drillKind};
 }
 /* One specific, true thing that works, always shown before any fix (PRD R11). */
 function workingNote(){
   const st=S.cmp.stats, T=TONES[S.n], pctM=Math.round(st.match*100);
-  if(st.match>=0.7) return `About ${pctM}% of your drawing sits in the same tone as the reference, so your big light and shadow shapes are working.`;
+  if(st.match>=0.7) return `About ${pctM}% of your drawing sits in the same shade as the photo, so your big light and shadow shapes are working.`;
   let best=-1, err=9; st.perL.forEach((p,l)=>{ if(p.share>0.05 && Math.abs(p.mean)<err){ err=Math.abs(p.mean); best=l; } });
-  if(best>=0 && err<0.35) return `Your ${T[best].n.toLowerCase()} areas closely match the reference. Keep handling them the same way.`;
-  if(st.darkest>=st.refDarkest && st.refDarkest>0) return `You reached the reference's darkest tone (${T[st.refDarkest].n.toLowerCase()}), which many beginners hold back on.`;
+  if(best>=0 && err<0.35) return `Your ${T[best].n.toLowerCase()} areas closely match the photo. Keep handling them the same way.`;
+  if(st.darkest>=st.refDarkest && st.refDarkest>0) return `You reached the photo's darkest shade (${T[st.refDarkest].n.toLowerCase()}), which many beginners hold back on.`;
   if(st.dark<0.05) return 'You kept your lights clean: almost nothing in the drawing is darker than it should be.';
-  return `${pctM}% of the drawing already matches the reference's tones, a solid base to build on.`;
+  return `${pctM}% of the drawing already matches the photo's shades, a solid base to build on.`;
 }
 const DRILLS={
   scale:{name:'Five-step value scale', m:10, steps:['Draw a row of five boxes, each about 2 cm wide.','Leave the first box bare paper. Fill the last box as dark as your 6B allows, in layers.','Fill the middle three so each step looks evenly darker than the one before.','Squint. If two boxes look the same, adjust one of them.']},
@@ -667,13 +805,14 @@ const DRILLS={
 };
 function renderNotes(){
   const {notes,drillKind}=measuredNotes(), ul=$('#notes'); ul.textContent='';
-  const focus=notes[0]||{t:'Refine the edges between tones', b:'Your tones already match. Tonight, compare where one tone meets the next: is the edge sharp or soft in the reference?'};
+  const focus=notes[0]||{t:'Refine the edges between shades', b:'Your shades already match. Tonight, look at where one shade meets the next: is the edge sharp or soft in the photo?'};
   S.cmp.working=workingNote(); S.cmp.focus=focus.t;
   $('#working').textContent=S.cmp.working; $('#focusT').textContent=focus.t; $('#focusB').textContent=focus.b;
   $('#moreWrap').hidden=notes.length<2;
+  $('#moreSum').textContent = notes.length===2 ? '1 more thing to look at' : `${notes.length-1} more things to look at`;
   notes.slice(1).forEach(x=>{ const li=document.createElement('li'), h=document.createElement('h3'), p=document.createElement('p');
     h.textContent=x.t; p.textContent=x.b; li.append(h,p); ul.append(li); });
-  renderDrill(DRILLS[drillKind], $('#drill'), "Today's drill");
+  renderDrill(DRILLS[drillKind], $('#drill'), "Warm-up");
 }
 function renderDrill(dr, el, heading){
   el.textContent=''; const h=document.createElement('h3'); h.textContent=heading+': '+dr.name;
@@ -770,7 +909,7 @@ const freeLeft=()=>Math.max(0,FREE_CHECKS-store.get('checksUsed',0));
 function updateCheckNote(){
   const n=freeLeft();
   $('#checkNote').textContent = S.drawIsExample ? 'Checks on the example are always free.'
-    : store.get('unlocked',false) ? 'Unlocked. Every check is saved to History in this browser.'
+    : store.get('unlocked',false) ? 'Unlocked. Every check is saved to My progress.'
     : n===0 ? `Free checks used. Unlock once for ${PRICE}, no subscription.`
     : `${n} free check${n===1?'':'s'} left, then one ${PRICE} purchase. No subscription.`;
 }
@@ -781,13 +920,24 @@ function checkTapped(){
     $('#payDlg').showModal(); return; }
   if(!unlocked && !S.drawIsExample) store.set('checksUsed',store.get('checksUsed',0)+1);
   S.showAnyway=false; runWarp(); if(S.cmp) saveCheck(); updateCheckNote();
-  $('#s3').scrollIntoView({behavior:motion()});
+  goStep(2);
 }
+/* ---------- steps as tabs: one step on screen at a time ---------- */
+const TABS=[...document.querySelectorAll('.tab')];
+function goStep(i,focusTab){
+  TABS.forEach((t,j)=>{ const on=j===i; t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; $('#s'+(j+1)).hidden=!on; });
+  if(focusTab) TABS[i].focus();
+  const top=$('.tabs').getBoundingClientRect().top+scrollY-12;
+  if(scrollY>top) scrollTo({top,behavior:motion()});
+}
+TABS.forEach((t,i)=>{ t.addEventListener('click',()=>goStep(i));
+  t.addEventListener('keydown',e=>{ const k={ArrowRight:1,ArrowLeft:-1}[e.key]; if(k){ e.preventDefault(); goStep((i+k+3)%3,true); } }); });
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>goStep(+b.dataset.go)));
 $('#goCompare').addEventListener('click',checkTapped);
 $('#payUnlock').addEventListener('click',()=>{ store.set('unlocked',true); $('#payDlg').close(); updateCheckNote(); });
 $('#payLater').addEventListener('click',()=>$('#payDlg').close());
 $('#resetProto').addEventListener('click',()=>{ store.set('unlocked',false); store.set('checksUsed',0); updateCheckNote(); });
-$('#retake').addEventListener('click',()=>$('#s2').scrollIntoView({behavior:motion()}));
+$('#retake').addEventListener('click',()=>goStep(1));
 $('#showAnyway').addEventListener('click',()=>{ S.showAnyway=true; renderWarn(); });
 
 /* ---------- AI consent (PRD R20) ---------- */
@@ -811,7 +961,7 @@ function saveCheck(){
   while(recs.length>60) recs.shift();
   const ok=store.set('history',recs);
   $('#saved').hidden=false;
-  $('#saved').firstElementChild.textContent = ok ? 'Saved to History in this browser.' : "Couldn't save: this browser blocks storage for this page.";
+  $('#saved').firstElementChild.textContent = ok ? 'Saved to My progress in this browser.' : "Couldn't save: this browser blocks storage for this page.";
 }
 const fmtDate=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function renderHistory(){
@@ -822,12 +972,12 @@ function renderHistory(){
   const W=600,H=200,l=40,r=16,t=14,b=30, n=recs.length, X=i=>l+(n===1?(W-l-r)/2:i*(W-l-r)/(n-1)), Y=v=>t+(1-v)*(H-t-b);
   let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Match score for each check">`;
   [0,0.25,0.5,0.75,1].forEach(v=>{ svg+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v*100}</text>`; });
-  svg+=`<polyline fill="none" stroke="var(--blue)" stroke-width="2" points="${recs.map((x,i)=>X(i)+','+Y(x.match)).join(' ')}"/>`;
-  recs.forEach((x,i)=>{ svg+=`<circle cx="${X(i)}" cy="${Y(x.match)}" r="4.5" fill="${x.example?'var(--muted)':'var(--blue)'}"><title>Check ${i+1}: ${Math.round(x.match*100)}%</title></circle>`;
+  svg+=`<polyline fill="none" stroke="var(--rose)" stroke-width="2.5" points="${recs.map((x,i)=>X(i)+','+Y(x.match)).join(' ')}"/>`;
+  recs.forEach((x,i)=>{ svg+=`<circle cx="${X(i)}" cy="${Y(x.match)}" r="4.5" fill="${x.example?'var(--ochre)':'var(--rose)'}"><title>Check ${i+1}: ${Math.round(x.match*100)}%</title></circle>`;
     if(n<=12) svg+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${i+1}</text>`; });
   $('#trend').innerHTML=svg+'</svg>';
   const d=Math.round((recs[n-1].match-recs[0].match)*100);
-  $('#trendNote').textContent=`Check number along the bottom, % of values that match up the side. From your first check to your latest, the match score is ${d>0?'up '+d+' points':d<0?'down '+(-d)+' points':'unchanged'}. Grey points are checks on the example.`;
+  $('#trendNote').textContent=`Check number along the bottom, % of shading that matched up the side. From your first check to your latest, your score is ${d>0?'up '+d+' points':d<0?'down '+(-d)+' points':'unchanged'}. Yellow points are checks on the example drawing.`;
   // before / after
   const fill=(sel,val)=>{ sel.textContent=''; recs.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.textContent=`${fmtDate(x.date)} · ${Math.round(x.match*100)}%`; sel.append(o); }); sel.value=val; };
   const bSel=$('#baBefore'), aSel=$('#baAfter');
@@ -860,9 +1010,9 @@ $('#histDelAll').addEventListener('click',()=>{ const n=store.get('history',[]).
 
 /* ---------- first-run guide (PRD R25) ---------- */
 const GUIDE=[
-  {t:'Study the light before you draw', b:'Squint turns your reference photo into a few simple tones, shows where the light comes from, and suggests a pencil for each tone.', c:'#refCanvas'},
-  {t:'Draw on paper, then take a photo', b:'Use any pencil and paper. Squint finds the edges of the page and straightens it to match the reference.', c:'#editor'},
-  {t:'See what to fix tonight', b:"Blue hatching means go darker; orange boxes mean keep it lighter. You'll see what's working first, then one thing to practise.", c:'#fbCanvas'}];
+  {t:'1. Pick a photo to draw from', b:'Squint simplifies it into a few shades of grey and shows where the light comes from, so you know where the shadows go.', c:'#refCanvas'},
+  {t:'2. Draw it, then snap a photo', b:'Use any pencil and paper. Take a photo of your drawing and Squint lines it up with the original.', c:'#editor'},
+  {t:'3. See what to fix', b:"Blue lines mean shade darker there; orange boxes mean it got too dark. You'll see what's working first, then one thing to practise tonight.", c:'#fbCanvas'}];
 let gp=0;
 function showGuidePage(){ const g=GUIDE[gp];
   $('#guideT').textContent=g.t; $('#guideB').textContent=g.b; $('#guideImg').src=$(g.c).toDataURL('image/jpeg',0.8);
