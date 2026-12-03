@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Squint Value Coach</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a working bench of three steps, each a picture on the left and its controls on the right; stacks to one column on phones. */
+:root{
+  --paper:#F4F5F3; --surface:#FFFFFF; --ink:#1F2228; --muted:#5F6670; --rule:#D8DBDE;
+  --blue:#2A82BC; --blue-soft:#E2EFF7; --red:#C2522A; --red-soft:#F7E4DA; --ok:#2E7D4F;
+  --display:'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif;
+  --body:'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#14161A; --surface:#1C1F24; --ink:#E7E9EC; --muted:#9CA3AD; --rule:#30343B;
+  --blue:#6AB6E4; --blue-soft:#1B2C38; --red:#EE8A5C; --red-soft:#382219; --ok:#6CC596; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --paper:#14161A; --surface:#1C1F24; --ink:#E7E9EC; --muted:#9CA3AD; --rule:#30343B;
+  --blue:#6AB6E4; --blue-soft:#1B2C38; --red:#EE8A5C; --red-soft:#382219; --ok:#6CC596; color-scheme:dark; }
+
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 64px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,4vw,40px);letter-spacing:-0.02em;margin:0;line-height:1.05}
+h1 span{color:var(--blue)}
+header p{margin:0;color:var(--muted);max-width:62ch;text-wrap:pretty}
+section.step{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px 32px;padding-block:28px;border-bottom:1px solid var(--rule)}
+@media (max-width:820px){ section.step{grid-template-columns:minmax(0,1fr)} }
+.step-head{grid-column:1/-1;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.step-no{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--blue);text-transform:uppercase}
+h2{font-family:var(--display);font-weight:600;font-size:22px;margin:0;text-wrap:balance}
+.step-head p{margin:0;color:var(--muted);flex-basis:100%;max-width:70ch}
+.badge{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:var(--blue-soft);color:var(--blue)}
+.frame{background:var(--surface);border:1px solid var(--rule);border-radius:10px;overflow:hidden;min-width:0}
+.frame canvas{display:block;width:100%;height:auto}
+#editor{touch-action:none;cursor:crosshair}
+.side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.field{display:flex;flex-direction:column;gap:8px}
+.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--ink);padding:8px 14px;cursor:pointer;min-height:40px}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn{font:inherit;font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#0E1A22}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .btn.primary{color:#0E1A22} }
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-within,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
+.legend li{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;padding:8px 12px}
+.legend li+li{border-top:1px solid var(--rule)}
+.sw{width:28px;height:20px;border-radius:4px;border:1px solid var(--rule)}
+.grade{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.pct{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums;min-width:4ch;text-align:right}
+.callout{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--blue-soft);font-size:14px}
+.callout b{font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.stat{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.stat .v{font-family:var(--display);font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .k{font-size:12px;color:var(--muted)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.key i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.key .k1{background:repeating-linear-gradient(135deg,var(--blue) 0 2px,transparent 2px 5px);border:1px solid var(--blue)}
+.key .k2{background:var(--red-soft);border:2px solid var(--red)}
+.notes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.notes li{padding:12px 14px;border:1px solid var(--rule);border-radius:10px;background:var(--surface)}
+.notes h3{font-size:15px;font-weight:600;margin:0 0 2px}
+.notes p{margin:0;font-size:14px;color:var(--ink)}
+.notes .where{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:4px}
+.drill{padding:14px 16px;border-radius:10px;border:1px dashed var(--blue);background:var(--surface)}
+.drill h3{margin:0 0 6px;font-size:15px;font-weight:600}
+.drill ol{margin:0;padding-left:20px;font-size:14px}
+.drill .mins{font-family:var(--mono);font-size:12px;color:var(--blue)}
+.ai{display:flex;flex-direction:column;gap:12px;padding-top:6px;border-top:1px solid var(--rule)}
+.ai h3{font-family:var(--display);font-size:18px;margin:0;font-weight:600}
+.status{font-size:13px;color:var(--muted);min-height:1.5em;margin:0}
+.status.err{color:var(--red)}
+.working{padding:10px 14px;border-left:3px solid var(--ok);background:var(--surface);border-radius:0 8px 8px 0;font-size:14px}
+footer{padding-top:20px;color:var(--muted);font-size:13px;max-width:70ch}
+header .tools{margin-left:auto;display:flex;gap:8px}
+.card{padding:12px 14px;border-radius:10px;font-size:14px}
+.card h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.card p{margin:0}
+.card.good{background:var(--surface);border-left:3px solid var(--ok)}
+.card.good .tag{color:var(--ok)}
+.card.focus{background:var(--blue-soft);border:2px solid var(--blue)}
+.card.focus h3{font-family:var(--display);font-size:19px}
+.card.warn{background:var(--red-soft);border:1px solid var(--red)}
+.card.warn ul{margin:6px 0 10px;padding-left:18px}
+.tag{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);display:block;margin-bottom:2px}
+.saved{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.link{font:inherit;background:none;border:0;color:var(--blue);cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+dialog{border:1px solid var(--rule);border-radius:14px;background:var(--surface);color:var(--ink);padding:0;width:min(680px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
+dialog::backdrop{background:rgba(10,12,16,.45)}
+.dlg{padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{font-size:24px}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dlg ul.facts{margin:0;padding:12px 14px 12px 32px;background:var(--paper);border-radius:10px;font-size:14px;display:flex;flex-direction:column;gap:6px}
+.guide-img{width:100%;border-radius:10px;border:1px solid var(--rule);display:block}
+.dots{display:flex;gap:6px;justify-content:center}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--rule)}
+.dots i.on{background:var(--blue)}
+.trend svg{width:100%;height:auto;display:block}
+.hist-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.hist-list li{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--rule);border-radius:10px}
+.hist-list img{width:96px;height:72px;object-fit:cover;border-radius:6px;display:block}
+.hist-list .m{font-weight:600}
+.hist-list .d{font-size:12px;color:var(--muted)}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ba select{font:inherit;font-size:14px;width:100%;padding:8px;border-radius:8px;border:1px solid var(--rule);background:var(--surface);color:var(--ink);min-height:42px}
+.ba img{width:100%;border-radius:8px;border:1px solid var(--rule);margin-top:8px;display:block}
+.pill{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:1px 6px;border-radius:999px;background:var(--blue-soft);color:var(--blue);margin-left:6px}
+@media (prefers-reduced-motion: no-preference){ .btn,.seg button{transition:background .15s, color .15s} }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Squint<span>.</span></h1>
+    <p>A value coach for pencil drawing. It shows you where the lights and shadows go, then checks a photo of your drawing against the reference.</p>
+    <div class="tools">
+      <button class="btn" id="histBtn">History</button>
+      <button class="btn" id="guideBtn">How it works</button>
+    </div>
+  </header>
+
+  <section class="step" id="s1">
+    <div class="step-head">
+      <span class="step-no">Step 1</span><h2>Reference and value map</h2>
+      <span class="badge" id="refBadge">Example</span>
+      <p>Pick a photo to draw from. The value map groups it into a few tones so you can see the big shapes of light and shadow, the way artists squint at a subject.</p>
+    </div>
+    <div class="frame"><canvas id="refCanvas" width="600" height="450" aria-label="Reference value map"></canvas></div>
+    <div class="side">
+      <div class="row">
+        <label class="btn primary" for="refFile">Choose reference photo<input class="sr" type="file" id="refFile" accept="image/*"></label>
+        <button class="btn" id="refExample">Use example</button>
+      </div>
+      <p class="status" id="refStatus"></p>
+      <div class="field">
+        <span class="label" id="viewLbl">Show</span>
+        <div class="seg" role="group" aria-labelledby="viewLbl" id="viewSeg">
+          <button data-v="map" aria-pressed="true">Value map</button>
+          <button data-v="trace" aria-pressed="false">Guide lines</button>
+          <button data-v="photo" aria-pressed="false">Photo</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="toneLbl">Tones</span>
+        <div class="seg" role="group" aria-labelledby="toneLbl" id="toneSeg">
+          <button data-n="3" aria-pressed="false">3</button>
+          <button data-n="4" aria-pressed="false">4</button>
+          <button data-n="5" aria-pressed="true">5</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="squint">Squint</label>
+        <input type="range" id="squint" min="0" max="10" step="1" value="4">
+        <p class="hint">More squint hides detail so only the big tone shapes stay.</p>
+      </div>
+      <div class="callout" id="lightOut"></div>
+      <ul class="legend" id="legend"></ul>
+    </div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="step-head">
+      <span class="step-no">Step 2</span><h2>Photo of your drawing</h2>
+      <span class="badge" id="drawBadge">Example</span>
+      <p>Draw on paper, then take a photo. Drag the four blue corners so they frame the same area as the reference. The app straightens the photo before comparing.</p>
+    </div>
+    <div class="frame"><canvas id="editor" width="900" height="675" aria-label="Your drawing photo with corner handles"></canvas></div>
+    <div class="side">
+      <div class="row">
+        <label class="btn primary" for="drawFile">Take or choose photo<input class="sr" type="file" id="drawFile" accept="image/*"></label>
+        <button class="btn" id="drawExample">Use example</button>
+      </div>
+      <p class="status" id="drawStatus"></p>
+      <div class="row">
+        <button class="btn" id="autoCorners">Find paper edges</button>
+        <button class="btn" id="resetCorners">Reset corners</button>
+      </div>
+      <p class="hint">Tips: shoot from straight above in even light, with no shadow from your phone across the page. Frame the drawing the same way as the reference.</p>
+      <button class="btn primary" id="goCompare">Check my values</button>
+      <p class="hint" id="checkNote"></p>
+    </div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="step-head">
+      <span class="step-no">Step 3</span><h2>Feedback</h2>
+      <p>Blue hatching marks areas to make darker. Orange marks areas to keep lighter.</p>
+    </div>
+    <div class="side">
+      <div class="frame"><canvas id="fbCanvas" width="600" height="450" aria-label="Feedback on your drawing"></canvas></div>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Feedback view" id="fbSeg">
+          <button data-v="feedback" aria-pressed="true">Feedback</button>
+          <button data-v="yours" aria-pressed="false">Your values</button>
+          <button data-v="ref" aria-pressed="false">Reference values</button>
+        </div>
+      </div>
+      <div class="key"><span><i class="k1"></i>Go darker</span><span><i class="k2"></i>Keep lighter</span></div>
+    </div>
+    <div class="side">
+      <div class="card warn" id="photoWarn" hidden>
+        <h3>Retake the photo for accurate feedback</h3>
+        <ul id="warnList"></ul>
+        <div class="row"><button class="btn primary" id="retake">Retake in step 2</button><button class="btn" id="showAnyway">Show feedback anyway</button></div>
+      </div>
+      <div id="fbBody">
+        <div class="side">
+          <p class="status err" id="mayBeOff" hidden>This photo may give less accurate feedback.</p>
+          <div class="card good"><span class="tag">What's working</span><p id="working"></p></div>
+          <div class="card focus"><span class="tag">Tonight's one thing</span><h3 id="focusT"></h3><p id="focusB"></p></div>
+          <div class="stats" id="stats"></div>
+          <div class="field" id="moreWrap"><span class="label">Also worth a look</span><ul class="notes" id="notes"></ul></div>
+          <div class="drill" id="drill"></div>
+          <div class="saved" id="saved" hidden><span>Saved to History in this browser.</span><button class="link" id="seeProgress">See progress</button></div>
+        </div>
+      </div>
+      <div class="ai">
+        <h3>Coach notes from Claude</h3>
+        <p class="hint" id="aiHint">Optional. Claude looks at both photos and the measurements, then writes notes in plain words. You'll be asked before anything is sent.</p>
+        <div class="row">
+          <button class="btn primary" id="aiBtn" hidden>Ask Claude for coach notes</button>
+          <button class="btn" id="aiStop" hidden>Stop</button>
+        </div>
+        <p class="status" id="aiStatus" aria-live="polite"></p>
+        <div id="aiOut"></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Your photos and history stay in this browser. They are only sent to Claude when you agree and press “Ask Claude for coach notes”, and are never used to train AI.
+    <button class="link" id="resetProto">Reset free checks (prototype)</button></footer>
+</div>
+
+<dialog id="guideDlg" aria-labelledby="guideT">
+  <div class="dlg">
+    <div class="dlg-head"><span class="label">Welcome to Squint</span><button class="link" id="guideSkip">Skip</button></div>
+    <img class="guide-img" id="guideImg" alt="">
+    <h2 id="guideT"></h2>
+    <p id="guideB" style="margin:0;color:var(--muted)"></p>
+    <div class="dots" id="guideDots"><i></i><i></i><i></i></div>
+    <button class="btn primary" id="guideNext"></button>
+  </div>
+</dialog>
+
+<dialog id="histDlg" aria-labelledby="histT">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="histT">History</h2><button class="btn" id="histClose">Done</button></div>
+    <p class="hint" id="histEmpty">No checks yet. Each time you press Check my values, the result is saved here so you can see your progress.</p>
+    <div id="histFull">
+      <div class="field"><span class="label">Match score over time</span><div class="trend" id="trend"></div><p class="hint" id="trendNote"></p></div>
+      <div class="field" style="margin-top:14px"><span class="label">Before and after</span>
+        <div class="ba"><div><select id="baBefore" aria-label="Before"></select><img id="baBeforeImg" alt="Before drawing"></div>
+          <div><select id="baAfter" aria-label="After"></select><img id="baAfterImg" alt="After drawing"></div></div>
+        <p style="margin:8px 0 0;font-weight:600" id="baDelta"></p></div>
+      <div class="field" style="margin-top:14px"><span class="label">Checks</span><ul class="hist-list" id="histList"></ul></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="histDelAll" style="color:var(--red)">Delete all history</button></div>
+      <p class="hint" style="margin-top:6px">History is saved only in this browser. Deleting it removes every saved photo and score.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="payDlg" aria-labelledby="payT">
+  <div class="dlg">
+    <h2 id="payT"></h2>
+    <p style="margin:0;color:var(--muted)">Unlock Squint once and keep checking your drawings for as long as you like.</p>
+    <ul class="facts"><li>Unlimited checks and history</li><li>AI coach notes, up to a monthly limit</li><li>No subscription, no account</li><li>Checks on the example stay free</li></ul>
+    <button class="btn primary" id="payUnlock"></button>
+    <button class="btn" id="payLater">Not now</button>
+    <p class="hint">Prototype: Unlock does not charge anything. The real app will use an App Store in-app purchase.</p>
+  </div>
+</dialog>
+
+<dialog id="aiDlg" aria-labelledby="aiT">
+  <div class="dlg">
+    <h2 id="aiT">Before Claude looks at your drawing</h2>
+    <p style="margin:0;color:var(--muted)">Coach notes are optional. Everything else in Squint works without them.</p>
+    <ul class="facts">
+      <li><b>What is sent:</b> your reference photo, the straightened photo of your drawing, the feedback map and the app's measurements.</li>
+      <li><b>Where it goes:</b> Claude, only when you press Ask Claude.</li>
+      <li><b>What it's for:</b> writing your coach notes. Squint never uses your drawings to train AI.</li>
+      <li><b>Your choice:</b> you can withdraw this at any time below the coach notes button.</li>
+    </ul>
+    <button class="btn primary" id="aiAgree">Agree and get coach notes</button>
+    <button class="btn" id="aiLater">Not now</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+const TONES = {
+  3: [{n:'Light',g:'Paper or 2H'},{n:'Halftone',g:'HB'},{n:'Shadow',g:'4B'}],
+  4: [{n:'Highlight',g:'Leave paper'},{n:'Light',g:'2H'},{n:'Halftone',g:'HB'},{n:'Shadow',g:'4B'}],
+  5: [{n:'Highlight',g:'Leave paper'},{n:'Light',g:'2H'},{n:'Halftone',g:'HB'},{n:'Core shadow',g:'2B'},{n:'Darkest accent',g:'6B'}]
+};
+const BLUE = [42,130,188], ORANGE = [214,98,48];
+const S = { n:5, squint:4, view:'map', fbView:'feedback', ref:null, photo:null, quad:null, warp:null, cmp:null, maxImages:2,
+  drawIsExample:true, problems:[], showAnyway:false };
+const FREE_CHECKS=5, PRICE='$9.99';
+/* This browser only: history, free-check count and consent never leave the device (PRD C7, R24). */
+const store={ get(k,d){ try{ const v=localStorage.getItem('squint.'+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem('squint.'+k,JSON.stringify(v)); return true; }catch{ return false; } } };
+const $ = s => document.querySelector(s);
+
+/* ---------- image helpers ---------- */
+function mk(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
+function fit(src,max){
+  const sw=src.naturalWidth||src.width, sh=src.naturalHeight||src.height;
+  const k=Math.min(1,max/Math.max(sw,sh)); const c=mk(Math.max(1,Math.round(sw*k)),Math.max(1,Math.round(sh*k)));
+  c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c;
+}
+function grayOf(d){ const n=d.length/4, g=new Float32Array(n);
+  for(let i=0;i<n;i++){ const j=i*4; g[i]=(0.299*d[j]+0.587*d[j+1]+0.114*d[j+2])/255; } return g; }
+function blur(src,w,h,r){
+  if(r<1) return src.slice();
+  let a=src; const k=2*r+1;
+  for(let pass=0;pass<2;pass++){
+    const b=new Float32Array(w*h);
+    for(let y=0;y<h;y++){ const row=y*w; let acc=0;
+      for(let x=-r;x<=r;x++) acc+=a[row+Math.min(w-1,Math.max(0,x))];
+      for(let x=0;x<w;x++){ b[row+x]=acc/k; acc+=a[row+Math.min(w-1,x+r+1)]-a[row+Math.max(0,x-r)]; } }
+    const c=new Float32Array(w*h);
+    for(let x=0;x<w;x++){ let acc=0;
+      for(let y=-r;y<=r;y++) acc+=b[Math.min(h-1,Math.max(0,y))*w+x];
+      for(let y=0;y<h;y++){ c[y*w+x]=acc/k; acc+=b[Math.min(h-1,y+r+1)*w+x]-b[Math.max(0,y-r)*w+x]; } }
+    a=c;
+  }
+  return a;
+}
+function pct(a,p){ const step=Math.max(1,Math.floor(a.length/40000)); const s=[];
+  for(let i=0;i<a.length;i+=step) s.push(a[i]); s.sort((x,y)=>x-y);
+  return s[Math.min(s.length-1,Math.max(0,Math.floor(p*(s.length-1))))]; }
+function quantize(b,lo,hi,n){ const out=new Uint8Array(b.length), span=Math.max(0.04,hi-lo);
+  for(let i=0;i<b.length;i++){ let t=(b[i]-lo)/span; t=t<0?0:t>0.9999?0.9999:t; out[i]=n-1-Math.floor(t*n); } return out; }
+const toneGrey=(i,n)=>Math.round(246-(i/(n-1))*212);
+function markEdges(d,lv,w,h){ for(let y=0;y<h-1;y++) for(let x=0;x<w-1;x++){ const i=y*w+x;
+  if(lv[i]!==lv[i+1]||lv[i]!==lv[i+w]){ const j=i*4; d[j]=BLUE[0]; d[j+1]=BLUE[1]; d[j+2]=BLUE[2]; d[j+3]=255; } } }
+function paintLevels(ctx,lv,w,h,n,edges){ const id=ctx.createImageData(w,h), d=id.data;
+  for(let i=0;i<lv.length;i++){ const g=toneGrey(lv[i],n), j=i*4; d[j]=g; d[j+1]=g; d[j+2]=g; d[j+3]=255; }
+  if(edges) markEdges(d,lv,w,h); ctx.putImageData(id,0,0); }
+function loadFile(file){ return new Promise((res,rej)=>{ const url=URL.createObjectURL(file), img=new Image();
+  img.onload=()=>{ res(img); setTimeout(()=>URL.revokeObjectURL(url),1000); };
+  img.onerror=()=>rej(new Error("That file couldn't be opened as an image. Try a JPEG or PNG photo."));
+  img.src=url; }); }
+const blobOf=(c)=>new Promise(r=>c.toBlob(r,'image/jpeg',0.85));
+
+/* ---------- example images (generated, no downloads) ---------- */
+const smooth=(a,b,x)=>{ const t=Math.min(1,Math.max(0,(x-a)/(b-a))); return t*t*(3-2*t); };
+function sceneAt(x,y){ // reference scene in 600x450 space: sphere on a table, light from the upper left
+  const cx=300, cy=205, R=115, horizon=255;
+  let bg;
+  if(y<horizon) bg=0.80-0.12*(y/horizon)+0.07*(1-x/600);
+  else { bg=0.70+0.10*((y-horizon)/195)-0.04*(x/600);
+    const ex=(x-(cx+80))/155, ey=(y-318)/36, e=ex*ex+ey*ey; bg*=0.38+0.62*smooth(0.25,1.05,e);
+    const ox=(x-(cx+5))/70, oy=(y-319)/10, o=ox*ox+oy*oy; bg*=0.55+0.45*smooth(0,1,o); }
+  const dx=(x-cx)/R, dy=(y-cy)/R, rr=dx*dx+dy*dy;
+  if(rr>=1.02) return {v:bg, diff:null, bg};
+  const L=[-0.55,-0.62,0.56], nz=Math.sqrt(Math.max(0,1-rr));
+  const ndl=dx*L[0]+dy*L[1]+nz*L[2], diff=Math.max(0,ndl);
+  const refl=Math.max(0,dy)*0.13*(1-diff);
+  let v=0.09+0.80*diff+refl+Math.pow(diff,40)*0.08;
+  const a=Math.min(1,Math.max(0,(1-Math.sqrt(rr))*R+0.5));
+  return {v:v*a+bg*(1-a), diff, bg, a};
+}
+function genRef(){
+  const w=600,h=450,c=mk(w,h),ctx=c.getContext('2d'),id=ctx.createImageData(w,h),d=id.data;
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){ const v=Math.min(1,sceneAt(x,y).v)+ (Math.random()-0.5)*0.015, j=(y*w+x)*4;
+    d[j]=Math.min(255,v*262); d[j+1]=Math.min(255,v*252); d[j+2]=Math.min(255,v*238); d[j+3]=255; }
+  ctx.putImageData(id,0,0); return c;
+}
+function genDrawing(){
+  // A beginner's pencil study of the same scene: shading too light, no darkest accents, faint cast shadow.
+  const pw=560, ph=420, s=600/pw, p=mk(pw,ph), pc=p.getContext('2d'), id=pc.createImageData(pw,ph), d=id.data;
+  for(let y=0;y<ph;y++) for(let x=0;x<pw;x++){
+    const X=x*s, Y=y*s, sc=sceneAt(X,Y); let dark=0;
+    const hatch=0.55+0.45*Math.sin((x+y)*0.95);
+    if(sc.diff!==null && sc.a>0.5){ dark=0.40*Math.pow(1-sc.diff,1.15)*(0.7+0.3*hatch); }
+    else if(Y>255){ const ex=(X-370)/120, ey=(Y-322)/26, e=ex*ex+ey*ey; dark=0.13*(1-smooth(0.3,1,e))*(0.6+0.4*hatch); }
+    const r=Math.hypot(X-300,Y-205); if(Math.abs(r-115)<1.3) dark=Math.max(dark,0.42);
+    if(Math.abs(Y-255)<1 && r>118) dark=Math.max(dark,0.30);
+    const paper=0.94+(Math.random()-0.5)*0.03, v=paper*(1-dark), j=(y*pw+x)*4;
+    d[j]=Math.min(255,v*255); d[j+1]=Math.min(255,v*252); d[j+2]=Math.min(255,v*246); d[j+3]=255; }
+  pc.putImageData(id,0,0);
+  const c=mk(900,675), ctx=c.getContext('2d');
+  ctx.fillStyle='rgb(108,94,80)'; ctx.fillRect(0,0,900,675);
+  for(let i=0;i<120;i++){ ctx.fillStyle=`rgba(${60+Math.random()*40},${50+Math.random()*30},40,0.08)`; ctx.fillRect(0,Math.random()*675,900,1+Math.random()*3); }
+  ctx.save(); ctx.translate(452,342); ctx.rotate(-0.06);
+  ctx.shadowColor='rgba(0,0,0,0.35)'; ctx.shadowBlur=20; ctx.shadowOffsetY=6;
+  ctx.drawImage(p,-pw/2,-ph/2); ctx.restore();
+  const g=ctx.createLinearGradient(0,0,900,675); g.addColorStop(0,'rgba(255,255,255,0.05)'); g.addColorStop(1,'rgba(0,0,0,0.12)');
+  ctx.fillStyle=g; ctx.fillRect(0,0,900,675);
+  return c;
+}
+
+/* ---------- step 1: reference ---------- */
+function setRef(src, isExample){
+  const c=fit(src,640), ctx=c.getContext('2d'), w=c.width, h=c.height;
+  S.ref={canvas:c, w, h, gray:grayOf(ctx.getImageData(0,0,w,h).data)};
+  $('#refBadge').hidden=!isExample;
+  const rc=$('#refCanvas'); rc.width=w; rc.height=h;
+  processRef();
+  if(S.photo) runWarp();
+}
+function processRef(){
+  const R=S.ref, n=S.n, r=Math.round(S.squint*Math.max(R.w,R.h)/360);
+  const b=blur(R.gray,R.w,R.h,r); const lo=pct(b,0.02), hi=pct(b,0.98);
+  R.lv=quantize(b,lo,hi,n);
+  const area=new Array(n).fill(0); let lx=0,ly=0,lc=0,dx0=0,dy0=0,dc=0;
+  for(let y=0;y<R.h;y++) for(let x=0;x<R.w;x++){ const l=R.lv[y*R.w+x]; area[l]++;
+    if(l===0){lx+=x;ly+=y;lc++;} if(l===n-1){dx0+=x;dy0+=y;dc++;} }
+  R.area=area.map(a=>a/(R.w*R.h));
+  R.light=null;
+  if(lc&&dc){ const vx=lx/lc-dx0/dc, vy=ly/lc-dy0/dc, len=Math.hypot(vx,vy);
+    if(len>Math.min(R.w,R.h)*0.05){ const ang=Math.atan2(vy,vx), sec=((Math.round(ang/(Math.PI/4))%8)+8)%8;
+      R.light={dx:vx/len, dy:vy/len, word:['the right','the lower right','below','the lower left','the left','the upper left','above','the upper right'][sec]}; } }
+  renderRef(); renderLegend();
+  if(S.warp) runCompare();
+}
+function drawArrow(ctx,w,h,L){
+  if(!L) return; const m=Math.min(w,h), cx=w/2, cy=h/2;
+  const sx=cx+L.dx*m*0.44, sy=cy+L.dy*m*0.44, ex=cx+L.dx*m*0.22, ey=cy+L.dy*m*0.22;
+  const ang=Math.atan2(ey-sy,ex-sx), hl=m*0.04;
+  const path=()=>{ ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(ex,ey);
+    ctx.moveTo(ex,ey); ctx.lineTo(ex-hl*Math.cos(ang-0.5),ey-hl*Math.sin(ang-0.5));
+    ctx.moveTo(ex,ey); ctx.lineTo(ex-hl*Math.cos(ang+0.5),ey-hl*Math.sin(ang+0.5)); };
+  ctx.lineCap='round'; ctx.lineWidth=m*0.016; ctx.strokeStyle='rgba(255,255,255,0.9)'; path(); ctx.stroke();
+  ctx.lineWidth=m*0.008; ctx.strokeStyle=`rgb(${BLUE})`; path(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx,sy,m*0.025,0,Math.PI*2); ctx.fillStyle='#FFD45C'; ctx.fill();
+  ctx.lineWidth=m*0.006; ctx.strokeStyle=`rgb(${BLUE})`; ctx.stroke();
+}
+function renderRef(){
+  const R=S.ref, ctx=$('#refCanvas').getContext('2d');
+  if(S.view==='photo'){ ctx.drawImage(R.canvas,0,0); return; }
+  if(S.view==='map'){ paintLevels(ctx,R.lv,R.w,R.h,S.n,true); }
+  else { ctx.drawImage(R.canvas,0,0); const id=ctx.getImageData(0,0,R.w,R.h); markEdges(id.data,R.lv,R.w,R.h); ctx.putImageData(id,0,0); }
+  drawArrow(ctx,R.w,R.h,R.light);
+}
+function renderLegend(){
+  const ul=$('#legend'); ul.textContent='';
+  TONES[S.n].forEach((t,i)=>{ const li=document.createElement('li'), g=toneGrey(i,S.n);
+    const sw=document.createElement('span'); sw.className='sw'; sw.style.background=`rgb(${g},${g},${g})`;
+    const nm=document.createElement('span'); nm.textContent=t.n;
+    const gr=document.createElement('span'); gr.className='grade'; gr.textContent=t.g;
+    const pc=document.createElement('span'); pc.className='pct'; pc.textContent=Math.round(S.ref.area[i]*100)+'%';
+    li.append(sw,nm,gr,pc); ul.append(li); });
+  const out=$('#lightOut'); out.textContent='';
+  const b=document.createElement('b');
+  if(S.ref.light){ b.textContent='Light comes from '+S.ref.light.word+'.'; out.append(b,' Shadows fall on the opposite side. The yellow dot and arrow show the direction.'); }
+  else { b.textContent='Light direction is unclear.'; out.append(b,' Try a photo with one strong light, like a lamp or a window.'); }
+}
+
+/* ---------- step 2: photo + corners ---------- */
+function setPhoto(src,isExample){
+  const c=fit(src,1000);
+  S.photo={canvas:c, w:c.width, h:c.height, data:c.getContext('2d').getImageData(0,0,c.width,c.height).data};
+  $('#drawBadge').hidden=!isExample;
+  S.drawIsExample=isExample; S.showAnyway=false; updateCheckNote();
+  const ed=$('#editor'); ed.width=c.width; ed.height=c.height;
+  S.quad=detectPaper(); drawEditor(); runWarp();
+}
+function insetQuad(){ const {w,h}=S.photo, mx=w*0.04, my=h*0.04; return [[mx,my],[w-mx,my],[w-mx,h-my],[mx,h-my]]; }
+function detectPaper(){
+  const P=S.photo, step=Math.max(1,Math.round(P.w/220)), gw=Math.floor(P.w/step), gh=Math.floor(P.h/step);
+  const g=new Float32Array(gw*gh), hist=new Array(256).fill(0);
+  for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ const j=((y*step)*P.w+x*step)*4, v=(0.299*P.data[j]+0.587*P.data[j+1]+0.114*P.data[j+2]);
+    g[y*gw+x]=v; hist[Math.min(255,v|0)]++; }
+  const N=gw*gh; let sum=0; for(let i=0;i<256;i++) sum+=i*hist[i];
+  let sB=0,wB=0,best=0,thr=128; for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB) continue; const wF=N-wB; if(!wF) break;
+    sB+=t*hist[t]; const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){best=v;thr=t;} }
+  let cnt=0, tl=[0,0,Infinity], tr=[0,0,-Infinity], br=[0,0,-Infinity], bl=[0,0,Infinity];
+  for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ if(g[y*gw+x]<=thr) continue; cnt++;
+    const s=x+y, d=x-y;
+    if(s<tl[2]) tl=[x,y,s]; if(s>br[2]) br=[x,y,s]; if(d>tr[2]) tr=[x,y,d]; if(d<bl[2]) bl=[x,y,d]; }
+  const frac=cnt/N; if(frac<0.1||frac>0.93) return insetQuad();
+  return [tl,tr,br,bl].map(p=>[p[0]*step+step/2,p[1]*step+step/2]);
+}
+function lerp2(a,b,t){ return [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t]; }
+function drawEditor(){
+  const P=S.photo, ed=$('#editor'), ctx=ed.getContext('2d'), q=S.quad, k=P.w/900;
+  ctx.drawImage(P.canvas,0,0);
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,P.w,P.h); ctx.moveTo(...q[0]); q.slice(1).forEach(p=>ctx.lineTo(...p)); ctx.closePath();
+  ctx.fillStyle='rgba(12,14,18,0.5)'; ctx.fill('evenodd'); ctx.restore();
+  ctx.strokeStyle=`rgba(${BLUE},0.55)`; ctx.lineWidth=1.5*k*1.2;
+  [1/3,2/3].forEach(t=>{ let a=lerp2(q[0],q[1],t), b=lerp2(q[3],q[2],t); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke();
+    a=lerp2(q[0],q[3],t); b=lerp2(q[1],q[2],t); ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.stroke(); });
+  ctx.beginPath(); ctx.moveTo(...q[0]); q.slice(1).forEach(p=>ctx.lineTo(...p)); ctx.closePath();
+  ctx.strokeStyle=`rgb(${BLUE})`; ctx.lineWidth=3*k*1.2; ctx.stroke();
+  q.forEach(p=>{ ctx.beginPath(); ctx.arc(p[0],p[1],13*k*1.2,0,Math.PI*2); ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.fill();
+    ctx.lineWidth=3*k*1.2; ctx.strokeStyle=`rgb(${BLUE})`; ctx.stroke(); });
+}
+(function corners(){
+  const ed=$('#editor'); let drag=-1;
+  const pos=e=>{ const r=ed.getBoundingClientRect(); return [(e.clientX-r.left)*ed.width/r.width,(e.clientY-r.top)*ed.height/r.height]; };
+  ed.addEventListener('pointerdown',e=>{ if(!S.quad) return; const p=pos(e), r=ed.getBoundingClientRect(), hit=34*ed.width/r.width;
+    let bi=-1,bd=Infinity; S.quad.forEach((q,i)=>{ const d=Math.hypot(q[0]-p[0],q[1]-p[1]); if(d<bd){bd=d;bi=i;} });
+    if(bd<hit){ drag=bi; ed.setPointerCapture(e.pointerId); e.preventDefault(); } });
+  ed.addEventListener('pointermove',e=>{ if(drag<0) return; const p=pos(e);
+    S.quad[drag]=[Math.min(ed.width,Math.max(0,p[0])),Math.min(ed.height,Math.max(0,p[1]))]; drawEditor(); });
+  const end=()=>{ if(drag<0) return; drag=-1; runWarp(); };
+  ed.addEventListener('pointerup',end); ed.addEventListener('pointercancel',end);
+})();
+
+/* ---------- warp (perspective correction) ---------- */
+function solve(A,b){ const n=b.length;
+  for(let i=0;i<n;i++){ let m=i; for(let r=i+1;r<n;r++) if(Math.abs(A[r][i])>Math.abs(A[m][i])) m=r;
+    [A[i],A[m]]=[A[m],A[i]]; [b[i],b[m]]=[b[m],b[i]];
+    for(let r=i+1;r<n;r++){ const f=A[r][i]/A[i][i]; for(let c=i;c<n;c++) A[r][c]-=f*A[i][c]; b[r]-=f*b[i]; } }
+  const x=new Array(n); for(let i=n-1;i>=0;i--){ let s=b[i]; for(let c=i+1;c<n;c++) s-=A[i][c]*x[c]; x[i]=s/A[i][i]; } return x; }
+function homography(src,dst){ const A=[],b=[];
+  for(let i=0;i<4;i++){ const [x,y]=src[i],[u,v]=dst[i];
+    A.push([x,y,1,0,0,0,-u*x,-u*y]); b.push(u); A.push([0,0,0,x,y,1,-v*x,-v*y]); b.push(v); }
+  return [...solve(A,b),1]; }
+function runWarp(){
+  if(!S.ref||!S.photo) return;
+  const W=S.ref.w, H=S.ref.h, P=S.photo, h=homography([[0,0],[W,0],[W,H],[0,H]],S.quad);
+  if(h.some(v=>!isFinite(v))){ $('#drawStatus').textContent='The corners cross over each other. Drag them back into a box shape.'; return; }
+  $('#drawStatus').textContent='';
+  const c=mk(W,H), ctx=c.getContext('2d'), id=ctx.createImageData(W,H), d=id.data, sd=P.data, pw=P.w, ph=P.h;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const X=x+0.5, Y=y+0.5, z=h[6]*X+h[7]*Y+1, u=(h[0]*X+h[1]*Y+h[2])/z-0.5, v=(h[3]*X+h[4]*Y+h[5])/z-0.5;
+    const x0=Math.max(0,Math.min(pw-2,Math.floor(u))), y0=Math.max(0,Math.min(ph-2,Math.floor(v)));
+    const fx=Math.min(1,Math.max(0,u-x0)), fy=Math.min(1,Math.max(0,v-y0)), j=(y*W+x)*4;
+    for(let ch=0;ch<3;ch++){ const a=sd[(y0*pw+x0)*4+ch], b=sd[(y0*pw+x0+1)*4+ch], cc=sd[((y0+1)*pw+x0)*4+ch], dd=sd[((y0+1)*pw+x0+1)*4+ch];
+      d[j+ch]=(a*(1-fx)+b*fx)*(1-fy)+(cc*(1-fx)+dd*fx)*fy; }
+    d[j+3]=255; }
+  ctx.putImageData(id,0,0);
+  S.warp={canvas:c, gray:grayOf(d)};
+  const fc=$('#fbCanvas'); fc.width=W; fc.height=H;
+  runCompare();
+}
+
+/* ---------- step 3: compare ---------- */
+function runCompare(){
+  const R=S.ref, W=R.w, H=R.h, n=S.n, N=W*H;
+  const r=Math.max(2,Math.round(Math.max(S.squint,2)*Math.max(W,H)/360));
+  const b=blur(S.warp.gray,W,H,r);
+  const paper=pct(b,0.97), p1=pct(b,0.01), lo=Math.min(p1,paper*0.3);
+  const lv=quantize(b,lo,paper,n);
+  const dd=new Int8Array(N); let same=0, light=0, dark=0;
+  const perL=Array.from({length:n},()=>({c:0,s:0}));
+  const reg=Array.from({length:9},()=>({light:0,dark:0}));
+  const drawCount=new Array(n).fill(0);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*W+x, dv=lv[i]-R.lv[i]; dd[i]=dv; drawCount[lv[i]]++;
+    if(dv===0) same++; else if(dv<0) light++; else dark++;
+    perL[R.lv[i]].c++; perL[R.lv[i]].s+=dv;
+    const ri=Math.min(2,Math.floor(3*y/H))*3+Math.min(2,Math.floor(3*x/W));
+    if(dv<0) reg[ri].light++; else if(dv>0) reg[ri].dark++; }
+  const darkestOf=cnt=>{ for(let l=n-1;l>=0;l--) if(cnt[l]/N>=0.005) return l; return 0; };
+  const refCount=R.area.map(a=>a*N);
+  const cs=Math.max(8,Math.round(W/20)), cells=[];
+  for(let cy=0;cy<H;cy+=cs) for(let cx=0;cx<W;cx+=cs){ let s=0,c=0;
+    for(let y=cy;y<Math.min(H,cy+cs);y++) for(let x=cx;x<Math.min(W,cx+cs);x++){ s+=dd[y*W+x]; c++; }
+    const m=s/c; if(m<=-0.6) cells.push({x:cx,y:cy,w:Math.min(cs,W-cx),h:Math.min(cs,H-cy),t:'darker'});
+    else if(m>=0.6) cells.push({x:cx,y:cy,w:Math.min(cs,W-cx),h:Math.min(cs,H-cy),t:'lighter'}); }
+  S.cmp={lv, cells, stats:{match:same/N, light:light/N, dark:dark/N,
+    perL:perL.map(p=>({share:p.c/N, mean:p.c?p.s/p.c:0})), reg,
+    darkest:darkestOf(drawCount), refDarkest:darkestOf(refCount)}};
+  S.problems=photoProblems(photoMeasures());
+  renderFeedback(); renderStats(); renderNotes(); renderWarn();
+  $('#aiOut').textContent=''; $('#aiStatus').textContent='';
+}
+
+/* ---------- photo quality (PRD R14) ---------- */
+function photoMeasures(){
+  const g=S.warp.gray, W=S.ref.w, H=S.ref.h, q=S.quad;
+  let a=0; for(let i=0;i<4;i++){ const p=q[i], r=q[(i+1)%4]; a+=p[0]*r[1]-r[0]*p[1]; }
+  const fill=Math.abs(a)/2/(S.photo.w*S.photo.h);
+  const paper=pct(g,0.97), reg=[];
+  for(let ry=0;ry<3;ry++) for(let rx=0;rx<3;rx++){ const v=[];
+    for(let y=Math.floor(ry*H/3);y<Math.floor((ry+1)*H/3);y+=2) for(let x=Math.floor(rx*W/3);x<Math.floor((rx+1)*W/3);x+=2) v.push(g[y*W+x]);
+    reg.push(pct(v,0.9)); }
+  const evenness=Math.min(...reg)/Math.max(0.001,Math.max(...reg));
+  const gr=[]; for(let y=0;y<H-1;y+=2) for(let x=0;x<W-1;x+=2){ const i=y*W+x; gr.push(Math.abs(g[i+1]-g[i])+Math.abs(g[i+W]-g[i])); }
+  const sharp=pct(gr,0.99)/Math.max(0.05,paper-pct(g,0.01));
+  return {fill,paper,evenness,sharp};
+}
+function photoProblems(m){
+  const out=[];
+  if(m.fill<0.12) out.push('The drawing fills only a small part of the photo. Move closer so the paper fills most of the frame, or drag the corners onto the paper.');
+  if(m.paper<0.42) out.push('The photo is too dark to judge your tones. Move near a window or lamp and try again.');
+  if(m.evenness<0.72) out.push('Part of the page is in shadow, so it would look darker than you drew it. Shoot in even light, with no shadow from your phone or hand.');
+  if(m.sharp<0.12) out.push('The photo looks blurry. Hold still and tap to focus on the paper.');
+  return out;
+}
+function renderWarn(){
+  const has=S.problems.length>0, hide=has&&!S.showAnyway;
+  $('#photoWarn').hidden=!hide; $('#fbBody').hidden=hide; $('#mayBeOff').hidden=!(has&&S.showAnyway);
+  const ul=$('#warnList'); ul.textContent='';
+  S.problems.forEach(p=>{ const li=document.createElement('li'); li.textContent=p; ul.append(li); });
+}
+function drawFeedback(ctx){
+  const W=S.ref.w, H=S.ref.h;
+  ctx.drawImage(S.warp.canvas,0,0);
+  ctx.save(); ctx.lineWidth=Math.max(1.2,W/400);
+  S.cmp.cells.forEach(c=>{
+    ctx.save(); ctx.beginPath(); ctx.rect(c.x,c.y,c.w,c.h); ctx.clip();
+    if(c.t==='darker'){ ctx.fillStyle=`rgba(${BLUE},0.14)`; ctx.fillRect(c.x,c.y,c.w,c.h);
+      ctx.strokeStyle=`rgba(${BLUE},0.85)`; const sp=Math.max(5,W/90); ctx.beginPath();
+      for(let t=-c.h;t<c.w;t+=sp){ ctx.moveTo(c.x+t,c.y+c.h); ctx.lineTo(c.x+t+c.h,c.y); } ctx.stroke(); }
+    else { ctx.fillStyle=`rgba(${ORANGE},0.22)`; ctx.fillRect(c.x,c.y,c.w,c.h); }
+    ctx.restore(); });
+  ctx.strokeStyle=`rgb(${ORANGE})`; ctx.lineWidth=Math.max(1.5,W/300);
+  S.cmp.cells.filter(c=>c.t==='lighter').forEach(c=>ctx.strokeRect(c.x+0.5,c.y+0.5,c.w-1,c.h-1));
+  ctx.restore();
+}
+function renderFeedback(){
+  const ctx=$('#fbCanvas').getContext('2d'), R=S.ref;
+  if(S.fbView==='feedback') drawFeedback(ctx);
+  else if(S.fbView==='yours') paintLevels(ctx,S.cmp.lv,R.w,R.h,S.n,true);
+  else paintLevels(ctx,R.lv,R.w,R.h,S.n,true);
+}
+function renderStats(){
+  const st=S.cmp.stats, T=TONES[S.n], box=$('#stats'); box.textContent='';
+  [[Math.round(st.match*100)+'%','Values that match'],
+   [Math.round(st.light*100)+'%','Area too light'],
+   [Math.round(st.dark*100)+'%','Area too dark'],
+   [T[st.darkest].n,'Darkest tone you reached (reference: '+T[st.refDarkest].n+')']]
+  .forEach(([v,k])=>{ const d=document.createElement('div'); d.className='stat';
+    const a=document.createElement('span'); a.className='v'; a.textContent=v;
+    const b=document.createElement('span'); b.className='k'; b.textContent=k; d.append(a,b); box.append(d); });
+}
+const REGIONS=['top left','top','top right','left side','middle','right side','bottom left','bottom','bottom right'];
+function measuredNotes(){
+  const st=S.cmp.stats, T=TONES[S.n], n=S.n, notes=[]; let drillKind='sphere';
+  if(st.darkest<st.refDarkest){
+    notes.push({t:'Push your darkest darks', b:`Your darkest marks only reach ${T[st.darkest].n}. The reference goes down to ${T[st.refDarkest].n}. Switch to a ${T[st.refDarkest].g} pencil and build it up in two or three layers instead of pressing hard once.`});
+    drillKind='scale'; }
+  const lightShadows=[]; st.perL.forEach((p,l)=>{ if(l>=Math.floor(n/2) && p.share>0.02 && p.mean<=-0.5) lightShadows.push(`${T[l].n} areas came out as ${T[Math.max(0,Math.round(l+p.mean))].n}`); });
+  if(lightShadows.length) notes.push({t:'Your shadows are too light', b:lightShadows.join('; ')+'. Squint at the reference and match how dark those shapes look, not how dark feels safe.'});
+  const burned=[]; st.perL.forEach((p,l)=>{ if(l<=1 && p.share>0.02 && p.mean>=0.5) burned.push(T[l].n); });
+  if(burned.length){ notes.push({t:'Protect your lights', b:`Areas that should be ${burned.join(' and ')} have graphite on them. Leave them as bare paper, or lift tone back out with a kneaded eraser.`}); if(drillKind==='sphere') drillKind='lights'; }
+  let bi=0,bv=-1; st.reg.forEach((r,i)=>{ const v=r.light+r.dark; if(v>bv){bv=v;bi=i;} });
+  const regTotal=st.reg[bi].light+st.reg[bi].dark;
+  if(regTotal>0 && notes.length<3){ const way=st.reg[bi].light>=st.reg[bi].dark?'too light':'too dark';
+    notes.push({t:`Look again at the ${REGIONS[bi]}`, b:`That part of the drawing has the biggest difference from the reference. Most of it is ${way}.`}); }
+  return {notes:notes.slice(0,3), drillKind};
+}
+/* One specific, true thing that works, always shown before any fix (PRD R11). */
+function workingNote(){
+  const st=S.cmp.stats, T=TONES[S.n], pctM=Math.round(st.match*100);
+  if(st.match>=0.7) return `About ${pctM}% of your drawing sits in the same tone as the reference, so your big light and shadow shapes are working.`;
+  let best=-1, err=9; st.perL.forEach((p,l)=>{ if(p.share>0.05 && Math.abs(p.mean)<err){ err=Math.abs(p.mean); best=l; } });
+  if(best>=0 && err<0.35) return `Your ${T[best].n.toLowerCase()} areas closely match the reference. Keep handling them the same way.`;
+  if(st.darkest>=st.refDarkest && st.refDarkest>0) return `You reached the reference's darkest tone (${T[st.refDarkest].n.toLowerCase()}), which many beginners hold back on.`;
+  if(st.dark<0.05) return 'You kept your lights clean: almost nothing in the drawing is darker than it should be.';
+  return `${pctM}% of the drawing already matches the reference's tones, a solid base to build on.`;
+}
+const DRILLS={
+  scale:{name:'Five-step value scale', m:10, steps:['Draw a row of five boxes, each about 2 cm wide.','Leave the first box bare paper. Fill the last box as dark as your 6B allows, in layers.','Fill the middle three so each step looks evenly darker than the one before.','Squint. If two boxes look the same, adjust one of them.']},
+  lights:{name:'Shade around a highlight', m:10, steps:['Draw a circle and mark a small highlight shape near the top left.','Shade the whole circle with light HB strokes, going around the highlight, not over it.','Add a second layer on the side away from the light.','Use a kneaded eraser to clean the highlight back to bare paper.']},
+  sphere:{name:'Three-value sphere', m:15, steps:['Draw a circle and a light direction arrow next to it.','Block in only three tones: paper white, one middle grey, one dark.','Add the cast shadow on the table, darkest right under the ball.','Compare with this app again and see if the match goes up.']}
+};
+function renderNotes(){
+  const {notes,drillKind}=measuredNotes(), ul=$('#notes'); ul.textContent='';
+  const focus=notes[0]||{t:'Refine the edges between tones', b:'Your tones already match. Tonight, compare where one tone meets the next: is the edge sharp or soft in the reference?'};
+  S.cmp.working=workingNote(); S.cmp.focus=focus.t;
+  $('#working').textContent=S.cmp.working; $('#focusT').textContent=focus.t; $('#focusB').textContent=focus.b;
+  $('#moreWrap').hidden=notes.length<2;
+  notes.slice(1).forEach(x=>{ const li=document.createElement('li'), h=document.createElement('h3'), p=document.createElement('p');
+    h.textContent=x.t; p.textContent=x.b; li.append(h,p); ul.append(li); });
+  renderDrill(DRILLS[drillKind], $('#drill'), "Today's drill");
+}
+function renderDrill(dr, el, heading){
+  el.textContent=''; const h=document.createElement('h3'); h.textContent=heading+': '+dr.name;
+  const m=document.createElement('div'); m.className='mins'; m.textContent=(dr.m||10)+' minutes';
+  const ol=document.createElement('ol'); (dr.steps||[]).forEach(s=>{ const li=document.createElement('li'); li.textContent=String(s); ol.append(li); });
+  el.append(h,m,ol);
+}
+
+/* ---------- Claude coach notes ---------- */
+let sample=null, ctl=null;
+(async()=>{
+  try{ sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; }catch{ sample=null; }
+  let ok=false;
+  if(sample){ try{ const lim=await sample.limits(); ok=!!lim.images; if(lim.images) S.maxImages=lim.images.maxCount; }catch{ ok=false; } }
+  $('#aiBtn').hidden=!ok;
+  if(!ok) $('#aiHint').textContent='Coach notes from Claude work when this page is open in Claude. The measured notes above work anywhere.';
+})();
+const ERR={not_granted:'Claude notes are turned off for this page.', sampling_disabled:'Claude is not available on this account.',
+  rate_limited:'Too many requests right now. Try again in a minute.', image_rejected:'One of the photos could not be sent. Try a different photo.',
+  invalid_json:'Claude’s answer came back in the wrong shape. Press the button to try again.', refused:'Claude could not comment on these photos.',
+  session_expired:'Sign in to Claude again, then try once more.'};
+function buildPrompt(){
+  const st=S.cmp.stats, T=TONES[S.n];
+  const per=st.perL.map((p,l)=>`- ${T[l].n} (${T[l].g}): ${Math.round(p.share*100)}% of reference area; student average ${p.mean>=0?'+':''}${p.mean.toFixed(2)} tones (negative = drawn too light)`).join('\n');
+  return `You are a patient drawing teacher giving feedback on a beginner's pencil value (shading) study.
+Image 1 is the reference photo. Image 2 is a photo of the student's drawing, straightened and cropped to the same framing.${S.maxImages>=3?' Image 3 is the app\'s feedback map: blue hatching = should be darker, orange boxes = should be lighter.':''}
+
+The app measured, using ${S.n} tones from light to dark (${T.map(t=>t.n).join(', ')}):
+- tones that match: ${Math.round(st.match*100)}%
+- area drawn too light: ${Math.round(st.light*100)}%, too dark: ${Math.round(st.dark*100)}%
+- darkest tone the student reached: ${T[st.darkest].n}; reference reaches ${T[st.refDarkest].n}
+- light comes from: ${S.ref.light?S.ref.light.word:'unclear'}
+${per}
+
+Write feedback a beginner can act on today. Say WHERE in the drawing (for example "the shadow side of the ball" or "the cast shadow under it"), not grid positions. Name a pencil grade or technique in each fix. Mention one thing that genuinely works. No generic praise, no jargon without explaining it. If the photo is too blurry or mis-cropped to judge, say so in "working" and give notes on photographing instead.
+
+Reply with only JSON in this shape:
+{"working": "one sentence", "notes": [{"title": "max 8 words", "where": "part of the drawing", "fix": "1-2 sentences"}], "drill": {"name": "short name", "minutes": 10, "steps": ["3-4 short steps"]}}
+Give 2 or 3 notes.`;
+}
+$('#aiBtn').addEventListener('click', async()=>{
+  if(!sample||!S.cmp) return;
+  if(!store.get('aiConsent',false)){ $('#aiDlg').showModal(); return; }
+  const btn=$('#aiBtn'), stop=$('#aiStop'), status=$('#aiStatus'), out=$('#aiOut');
+  ctl=new AbortController(); btn.disabled=true; stop.hidden=false; status.className='status'; status.textContent='Claude is looking at your drawing…'; out.textContent='';
+  try{
+    const imgs=[await blobOf(S.ref.canvas), await blobOf(S.warp.canvas)];
+    if(S.maxImages>=3){ const c=mk(S.ref.w,S.ref.h); drawFeedback(c.getContext('2d')); imgs.push(await blobOf(c)); }
+    const res=await sample.json(buildPrompt(),{images:imgs, signal:ctl.signal});
+    renderAI(res); status.textContent='';
+  }catch(e){
+    if(e && e.code==='cancelled'){ status.textContent='Stopped.'; }
+    else { status.className='status err'; status.textContent=(e&&ERR[e.code])||'Something went wrong reaching Claude. Press the button to try again.';
+      if(e&&e.code==='not_granted') btn.hidden=true; }
+  }finally{ btn.disabled=false; stop.hidden=true; }
+});
+$('#aiStop').addEventListener('click',()=>ctl&&ctl.abort());
+function renderAI(res){
+  const out=$('#aiOut'); out.textContent='';
+  if(!res||typeof res!=='object'){ $('#aiStatus').textContent='Claude’s answer came back empty. Try again.'; return; }
+  const wrap=document.createElement('div'); wrap.style.cssText='display:flex;flex-direction:column;gap:10px';
+  if(res.working){ const w=document.createElement('div'); w.className='working'; w.textContent=String(res.working); wrap.append(w); }
+  if(Array.isArray(res.notes)){ const ul=document.createElement('ul'); ul.className='notes';
+    res.notes.slice(0,4).forEach(nt=>{ const li=document.createElement('li');
+      const h=document.createElement('h3'); h.textContent=String(nt.title||'');
+      const wh=document.createElement('div'); wh.className='where'; wh.textContent=String(nt.where||'');
+      const p=document.createElement('p'); p.textContent=String(nt.fix||'');
+      li.append(h); if(nt.where) li.append(wh); li.append(p); ul.append(li); });
+    wrap.append(ul); }
+  if(res.drill&&Array.isArray(res.drill.steps)){ const d=document.createElement('div'); d.className='drill';
+    renderDrill({name:String(res.drill.name||'Practice'), m:Number(res.drill.minutes)||10, steps:res.drill.steps.slice(0,5)}, d, "Claude's drill"); wrap.append(d); }
+  out.append(wrap);
+}
+
+/* ---------- controls ---------- */
+function segBind(id,attr,fn){ const seg=$(id); seg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); fn(b.dataset[attr]); }); }
+segBind('#viewSeg','v',v=>{ S.view=v; renderRef(); });
+segBind('#toneSeg','n',v=>{ S.n=+v; processRef(); });
+segBind('#fbSeg','v',v=>{ S.fbView=v; if(S.cmp) renderFeedback(); });
+let sqT; $('#squint').addEventListener('input',e=>{ S.squint=+e.target.value; clearTimeout(sqT); sqT=setTimeout(processRef,60); });
+$('#refFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ setRef(await loadFile(f),false); $('#refStatus').textContent=''; }catch(err){ $('#refStatus').textContent=err.message; } e.target.value=''; });
+$('#drawFile').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return;
+  try{ setPhoto(await loadFile(f),false); }catch(err){ $('#drawStatus').textContent=err.message; } e.target.value=''; });
+$('#refExample').addEventListener('click',()=>setRef(genRef(),true));
+$('#drawExample').addEventListener('click',()=>setPhoto(genDrawing(),true));
+$('#autoCorners').addEventListener('click',()=>{ if(!S.photo) return; S.quad=detectPaper(); drawEditor(); runWarp(); });
+$('#resetCorners').addEventListener('click',()=>{ if(!S.photo) return; S.quad=insetQuad(); drawEditor(); runWarp(); });
+const motion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+
+/* ---------- checks, free-check stand-in (PRD R22, R23) ---------- */
+const freeLeft=()=>Math.max(0,FREE_CHECKS-store.get('checksUsed',0));
+function updateCheckNote(){
+  const n=freeLeft();
+  $('#checkNote').textContent = S.drawIsExample ? 'Checks on the example are always free.'
+    : store.get('unlocked',false) ? 'Unlocked. Every check is saved to History in this browser.'
+    : n===0 ? `Free checks used. Unlock once for ${PRICE}, no subscription.`
+    : `${n} free check${n===1?'':'s'} left, then one ${PRICE} purchase. No subscription.`;
+}
+function checkTapped(){
+  const unlocked=store.get('unlocked',false);
+  if(!unlocked && !S.drawIsExample && freeLeft()===0){
+    $('#payT').textContent=`You've used your ${FREE_CHECKS} free checks`; $('#payUnlock').textContent=`Unlock for ${PRICE}, one time`;
+    $('#payDlg').showModal(); return; }
+  if(!unlocked && !S.drawIsExample) store.set('checksUsed',store.get('checksUsed',0)+1);
+  S.showAnyway=false; runWarp(); if(S.cmp) saveCheck(); updateCheckNote();
+  $('#s3').scrollIntoView({behavior:motion()});
+}
+$('#goCompare').addEventListener('click',checkTapped);
+$('#payUnlock').addEventListener('click',()=>{ store.set('unlocked',true); $('#payDlg').close(); updateCheckNote(); });
+$('#payLater').addEventListener('click',()=>$('#payDlg').close());
+$('#resetProto').addEventListener('click',()=>{ store.set('unlocked',false); store.set('checksUsed',0); updateCheckNote(); });
+$('#retake').addEventListener('click',()=>$('#s2').scrollIntoView({behavior:motion()}));
+$('#showAnyway').addEventListener('click',()=>{ S.showAnyway=true; renderWarn(); });
+
+/* ---------- AI consent (PRD R20) ---------- */
+$('#aiAgree').addEventListener('click',()=>{ store.set('aiConsent',true); $('#aiDlg').close(); updateConsentLine(); $('#aiBtn').click(); });
+$('#aiLater').addEventListener('click',()=>$('#aiDlg').close());
+function updateConsentLine(){
+  let el=$('#consentLine');
+  if(!el){ el=document.createElement('button'); el.className='link'; el.id='consentLine'; el.style.alignSelf='flex-start';
+    el.addEventListener('click',()=>{ store.set('aiConsent',false); updateConsentLine(); }); $('#aiOut').before(el); }
+  el.hidden=!store.get('aiConsent',false); el.textContent='Withdraw consent to send photos to Claude';
+}
+updateConsentLine();
+
+/* ---------- history (PRD R15, R16, R24) ---------- */
+function thumb(c){ const k=200/Math.max(c.width,c.height), t=mk(Math.round(c.width*k),Math.round(c.height*k));
+  t.getContext('2d').drawImage(c,0,0,t.width,t.height); return t.toDataURL('image/jpeg',0.7); }
+function saveCheck(){
+  const st=S.cmp.stats, recs=store.get('history',[]);
+  recs.push({id:Date.now().toString(36), date:new Date().toISOString(), match:st.match, light:st.light, dark:st.dark,
+    focus:S.cmp.focus, working:S.cmp.working, example:S.drawIsExample, img:thumb(S.warp.canvas)});
+  while(recs.length>60) recs.shift();
+  const ok=store.set('history',recs);
+  $('#saved').hidden=false;
+  $('#saved').firstElementChild.textContent = ok ? 'Saved to History in this browser.' : "Couldn't save: this browser blocks storage for this page.";
+}
+const fmtDate=s=>new Date(s).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function renderHistory(){
+  const recs=store.get('history',[]);
+  $('#histEmpty').hidden=recs.length>0; $('#histFull').hidden=recs.length===0;
+  if(!recs.length) return;
+  // trend: match % per check, drawn as an inline SVG
+  const W=600,H=200,l=40,r=16,t=14,b=30, n=recs.length, X=i=>l+(n===1?(W-l-r)/2:i*(W-l-r)/(n-1)), Y=v=>t+(1-v)*(H-t-b);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Match score for each check">`;
+  [0,0.25,0.5,0.75,1].forEach(v=>{ svg+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v*100}</text>`; });
+  svg+=`<polyline fill="none" stroke="var(--blue)" stroke-width="2" points="${recs.map((x,i)=>X(i)+','+Y(x.match)).join(' ')}"/>`;
+  recs.forEach((x,i)=>{ svg+=`<circle cx="${X(i)}" cy="${Y(x.match)}" r="4.5" fill="${x.example?'var(--muted)':'var(--blue)'}"><title>Check ${i+1}: ${Math.round(x.match*100)}%</title></circle>`;
+    if(n<=12) svg+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${i+1}</text>`; });
+  $('#trend').innerHTML=svg+'</svg>';
+  const d=Math.round((recs[n-1].match-recs[0].match)*100);
+  $('#trendNote').textContent=`Check number along the bottom, % of values that match up the side. From your first check to your latest, the match score is ${d>0?'up '+d+' points':d<0?'down '+(-d)+' points':'unchanged'}. Grey points are checks on the example.`;
+  // before / after
+  const fill=(sel,val)=>{ sel.textContent=''; recs.forEach(x=>{ const o=document.createElement('option'); o.value=x.id; o.textContent=`${fmtDate(x.date)} · ${Math.round(x.match*100)}%`; sel.append(o); }); sel.value=val; };
+  const bSel=$('#baBefore'), aSel=$('#baAfter');
+  fill(bSel, recs.some(x=>x.id===bSel.dataset.v)?bSel.dataset.v:recs[0].id);
+  fill(aSel, recs.some(x=>x.id===aSel.dataset.v)?aSel.dataset.v:recs[n-1].id);
+  const showBA=()=>{ const bR=recs.find(x=>x.id===bSel.value), aR=recs.find(x=>x.id===aSel.value);
+    bSel.dataset.v=bSel.value; aSel.dataset.v=aSel.value; $('#baBeforeImg').src=bR.img; $('#baAfterImg').src=aR.img;
+    const dd=Math.round((aR.match-bR.match)*100);
+    $('#baDelta').textContent= dd>=0 ? `Match score up ${dd} points.` : `Match score down ${-dd} points. Look at what changed between the two.`; };
+  bSel.onchange=showBA; aSel.onchange=showBA; showBA();
+  // list, newest first
+  const ul=$('#histList'); ul.textContent='';
+  recs.slice().reverse().forEach(x=>{ const li=document.createElement('li');
+    const im=document.createElement('img'); im.src=x.img; im.alt='';
+    const tx=document.createElement('div');
+    const m=document.createElement('div'); m.className='m'; m.textContent=Math.round(x.match*100)+'% match';
+    if(x.example){ const p=document.createElement('span'); p.className='pill'; p.textContent='Example'; m.append(p); }
+    const dt=document.createElement('div'); dt.className='d'; dt.textContent=fmtDate(x.date);
+    const f=document.createElement('div'); f.textContent='One thing: '+x.focus; tx.append(m,dt,f);
+    const del=document.createElement('button'); del.className='link'; del.textContent='Delete'; del.setAttribute('aria-label','Delete check from '+fmtDate(x.date));
+    del.addEventListener('click',()=>{ store.set('history',store.get('history',[]).filter(y=>y.id!==x.id)); renderHistory(); });
+    li.append(im,tx,del); ul.append(li); });
+}
+function openHistory(){ renderHistory(); $('#histDlg').showModal(); }
+$('#histBtn').addEventListener('click',openHistory);
+$('#seeProgress').addEventListener('click',openHistory);
+$('#histClose').addEventListener('click',()=>$('#histDlg').close());
+$('#histDelAll').addEventListener('click',()=>{ const n=store.get('history',[]).length;
+  if(n && confirm(`Delete all ${n} saved checks? This can't be undone.`)){ store.set('history',[]); renderHistory(); } });
+
+/* ---------- first-run guide (PRD R25) ---------- */
+const GUIDE=[
+  {t:'Study the light before you draw', b:'Squint turns your reference photo into a few simple tones, shows where the light comes from, and suggests a pencil for each tone.', c:'#refCanvas'},
+  {t:'Draw on paper, then take a photo', b:'Use any pencil and paper. Squint finds the edges of the page and straightens it to match the reference.', c:'#editor'},
+  {t:'See what to fix tonight', b:"Blue hatching means go darker; orange boxes mean keep it lighter. You'll see what's working first, then one thing to practise.", c:'#fbCanvas'}];
+let gp=0;
+function showGuidePage(){ const g=GUIDE[gp];
+  $('#guideT').textContent=g.t; $('#guideB').textContent=g.b; $('#guideImg').src=$(g.c).toDataURL('image/jpeg',0.8);
+  [...$('#guideDots').children].forEach((d,i)=>d.classList.toggle('on',i===gp));
+  $('#guideNext').textContent= gp<GUIDE.length-1 ? 'Next' : 'Try a check on the example'; }
+function openGuide(){ gp=0; showGuidePage(); $('#guideDlg').showModal(); }
+function endGuide(run){ store.set('guideSeen',true); $('#guideDlg').close();
+  if(run){ if(!S.drawIsExample) setPhoto(genDrawing(),true); checkTapped(); } }
+$('#guideNext').addEventListener('click',()=>{ if(gp<GUIDE.length-1){ gp++; showGuidePage(); } else endGuide(true); });
+$('#guideSkip').addEventListener('click',()=>endGuide(false));
+$('#guideDlg').addEventListener('cancel',()=>store.set('guideSeen',true));
+$('#guideBtn').addEventListener('click',openGuide);
+
+setRef(genRef(),true);
+setPhoto(genDrawing(),true);
+if(!store.get('guideSeen',false)) openGuide();
+})();
+</script>
+
+</html>
