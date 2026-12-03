@@ -12,14 +12,18 @@
 		588ADD71CAC6FD32BF3BCE6B /* ClaudeCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F48093FA6B09460C29F2343 /* ClaudeCoach.swift */; };
 		62B5CDDA5EBF603C059040AB /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAEE41E8FFA6771E31E37F2 /* AppModel.swift */; };
 		8B012752F249D088A8DB09D6 /* ImageProcessing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 844E2D5A7EA2AC337B6B6FF1 /* ImageProcessing.swift */; };
+		B39EB81881A8AD1E9447142A /* example-reference.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 490E0606AC49DEDDE4CF6782 /* example-reference.jpg */; };
+		B7241A07ED95806329DA7BA8 /* example-drawing.jpg in Resources */ = {isa = PBXBuildFile; fileRef = 1E4AD4E584D6BF593F3D2AD2 /* example-drawing.jpg */; };
 		BA1E26279222F616270EAA5B /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF7E1F06E5159D174584925 /* Views.swift */; };
 		DD0B097A1EBA3FC59FAFAA3B /* Coach.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8603B9B2BEBE64B46D20E0D /* Coach.swift */; };
 		F84808828787A8D54BB87AA1 /* Product.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2EED4AE3E51A0A1CFF3BB63 /* Product.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1E4AD4E584D6BF593F3D2AD2 /* example-drawing.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "example-drawing.jpg"; sourceTree = "<group>"; };
 		1EA0E529EA263B34CF21386C /* Examples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Examples.swift; sourceTree = "<group>"; };
 		2CF7E1F06E5159D174584925 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		490E0606AC49DEDDE4CF6782 /* example-reference.jpg */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "example-reference.jpg"; sourceTree = "<group>"; };
 		5CA5462507BA1F9CBA9AF131 /* Squint.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Squint.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6780F65CF5FFF21D3DBFEEB3 /* Screens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Screens.swift; sourceTree = "<group>"; };
 		844E2D5A7EA2AC337B6B6FF1 /* ImageProcessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageProcessing.swift; sourceTree = "<group>"; };
@@ -41,6 +45,7 @@
 				A2EED4AE3E51A0A1CFF3BB63 /* Product.swift */,
 				6780F65CF5FFF21D3DBFEEB3 /* Screens.swift */,
 				2CF7E1F06E5159D174584925 /* Views.swift */,
+				9A50AB42DC849524A1B27922 /* Resources */,
 			);
 			path = Squint;
 			sourceTree = "<group>";
@@ -51,6 +56,15 @@
 				27C65CAE20B6E4C657A5890B /* Squint */,
 				CA297B675A3E995A2547F808 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		9A50AB42DC849524A1B27922 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				1E4AD4E584D6BF593F3D2AD2 /* example-drawing.jpg */,
+				490E0606AC49DEDDE4CF6782 /* example-reference.jpg */,
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 		CA297B675A3E995A2547F808 /* Products */ = {
@@ -69,6 +83,7 @@
 			buildConfigurationList = 7CF46BA92C14C896F1C72022 /* Build configuration list for PBXNativeTarget "Squint" */;
 			buildPhases = (
 				4AECA47DB360155DFFE9BB8A /* Sources */,
+				2FC227AA60CCA176EA4047F3 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -110,6 +125,18 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		2FC227AA60CCA176EA4047F3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B7241A07ED95806329DA7BA8 /* example-drawing.jpg in Resources */,
+				B39EB81881A8AD1E9447142A /* example-reference.jpg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4AECA47DB360155DFFE9BB8A /* Sources */ = {

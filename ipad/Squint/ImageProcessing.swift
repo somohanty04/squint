@@ -331,6 +331,6 @@ enum VP {
 }
 
 extension UIColor {
-    static let squintBlue = UIColor(red: 42 / 255, green: 130 / 255, blue: 188 / 255, alpha: 1)
-    static let squintOrange = UIColor(red: 214 / 255, green: 98 / 255, blue: 48 / 255, alpha: 1)
+    static let squintBlue = UIColor(red: 53 / 255, green: 80 / 255, blue: 168 / 255, alpha: 1)   // ultramarine: shade darker
+    static let squintOrange = UIColor(red: 200 / 255, green: 84 / 255, blue: 36 / 255, alpha: 1)  // burnt orange: too dark
 }

@@ -15,7 +15,7 @@ struct HistoryView: View {
             List {
                 if model.records.isEmpty {
                     ContentUnavailableView("No checks yet", systemImage: "clock",
-                                           description: Text("Each time you tap Check my values, the result is saved here so you can see your progress."))
+                                           description: Text("Each time you tap Check my drawing, the result is saved here so you can watch yourself improve."))
                 } else {
                     if model.records.count >= 2 {
                         Section { trend } header: { Text("Match score over time") } footer: { Text(trendNote) }
@@ -35,7 +35,7 @@ struct HistoryView: View {
                     }
                 }
             }
-            .navigationTitle("History")
+            .navigationTitle("My progress")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .confirmationDialog("Delete all history?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete \(model.records.count) checks", role: .destructive) { model.deleteAllHistory() }
@@ -53,15 +53,15 @@ struct HistoryView: View {
         let rs = Array(model.records.enumerated())
         return Chart(rs, id: \.element.id) { i, r in
             LineMark(x: .value("Check", Double(i + 1)), y: .value("Match %", r.match * 100))
-                .foregroundStyle(squintBlue)
+                .foregroundStyle(Palette.rose)
             PointMark(x: .value("Check", Double(i + 1)), y: .value("Match %", r.match * 100))
-                .foregroundStyle(r.example ? Color.secondary : squintBlue)
+                .foregroundStyle(r.example ? Palette.ochre : Palette.rose)
         }
         .chartYScale(domain: 0...100)
         .chartXScale(domain: 0.7...(Double(max(2, rs.count)) + 0.3))
         .chartXAxis { AxisMarks(values: Array(1...max(1, rs.count))) }
         .chartXAxisLabel("Check number")
-        .chartYAxisLabel("% of values that match")
+        .chartYAxisLabel("% of shading that matched")
         .frame(height: 220)
         .padding(.vertical, 8)
         .accessibilityLabel(trendNote)
@@ -71,7 +71,7 @@ struct HistoryView: View {
         guard let f = model.records.first, let l = model.records.last else { return "" }
         let d = Int(((l.match - f.match) * 100).rounded())
         let word = d > 0 ? "up \(d) points" : d < 0 ? "down \(-d) points" : "unchanged"
-        return "From your first check to your latest, the match score is \(word). Grey points are checks on the example."
+        return "From your first check to your latest, the match score is \(word). Yellow points are checks on the example drawing."
     }
 
     private var compare: some View {
@@ -118,7 +118,7 @@ struct HistoryRow: View {
                     Text("\(Int((record.match * 100).rounded()))% match").font(.headline).monospacedDigit()
                     if record.example {
                         Text("EXAMPLE").font(.caption2.monospaced()).padding(.horizontal, 6).padding(.vertical, 1)
-                            .background(squintBlue.opacity(0.12), in: Capsule()).foregroundStyle(squintBlue)
+                            .background(Palette.ochreSoft, in: Capsule()).foregroundStyle(Palette.ink)
                     }
                 }
                 Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
@@ -203,14 +203,14 @@ struct GuideView: View {
 
     var body: some View {
         let pages = [
-            Page(title: "Study the light before you draw",
-                 text: "Squint turns your reference photo into a few simple tones, shows where the light comes from, and suggests a pencil for each tone.",
+            Page(title: "1. Pick a photo to draw from",
+                 text: "Squint simplifies it into a few shades of grey and shows where the light comes from, so you know where the shadows go.",
                  image: model.refDisplay),
-            Page(title: "Draw on paper, then take a photo",
-                 text: "Use any pencil and paper. Squint finds the edges of the page and straightens it to match the reference.",
+            Page(title: "2. Draw it, then snap a photo",
+                 text: "Use any pencil and paper. Take a photo of your drawing and Squint lines it up with the original.",
                  image: model.photoDisplay),
-            Page(title: "See what to fix tonight",
-                 text: "Blue hatching means go darker; orange boxes mean keep it lighter. You'll see what's working first, then one thing to practise.",
+            Page(title: "3. See what to fix",
+                 text: "Blue lines mean shade darker there; orange boxes mean it got too dark. You'll see what's working first, then one thing to practise tonight.",
                  image: model.feedbackDisplay)
         ]
         VStack(spacing: 20) {

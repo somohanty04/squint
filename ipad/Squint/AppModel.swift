@@ -2,8 +2,8 @@ import SwiftUI
 
 @MainActor
 final class AppModel: ObservableObject {
-    enum RefView: String, CaseIterable { case map = "Value map", trace = "Guide lines", photo = "Photo" }
-    enum FBView: String, CaseIterable { case feedback = "Feedback", yours = "Your values", ref = "Reference values" }
+    enum RefView: String, CaseIterable { case map = "Shades", trace = "Outlines", photo = "Original" }
+    enum FBView: String, CaseIterable { case feedback = "What to fix", yours = "Your shades", ref = "Photo's shades" }
     enum AIState {
         case idle, loading
         case done(ClaudeCoach.Reply)
@@ -51,7 +51,12 @@ final class AppModel: ObservableObject {
     @Published var showGuide = !Prefs.guideSeen
     struct ScrollRequest: Equatable { var id = ""; var tick = 0 }
     @Published private(set) var scrollRequest = ScrollRequest()
-    func scroll(to id: String) { scrollRequest = ScrollRequest(id: id, tick: scrollRequest.tick + 1) }
+    /// Which step tab is on screen (0 pick a photo, 1 draw & snap, 2 see what to fix). Only one step shows at a time.
+    @Published var step = 0
+    func scroll(to id: String) {
+        step = id == "drawing" ? 1 : id == "feedback" ? 2 : 0
+        scrollRequest = ScrollRequest(id: "top", tick: scrollRequest.tick + 1)
+    }
 
     private var ref: RGBAImage?
     private var refGray: [Float] = []
@@ -342,7 +347,7 @@ final class AppModel: ObservableObject {
         - light comes from: \(light?.word ?? "unclear")
         \(per)
 
-        Write feedback a beginner can act on today. Say WHERE in the drawing (for example "the shadow side of the ball" or "the cast shadow under it"), not grid positions. Name a pencil grade or technique in each fix. In "working", name one thing that genuinely works, in one sentence. No generic praise, and explain any art term you use. If the photo is too blurry or badly cropped to judge, say so in "working" and give notes on photographing instead.
+        Write feedback a beginner can act on today. Say WHERE in the drawing (for example "the shadow side of the face" or "under the nose"), not grid positions. Name a pencil grade or technique in each fix. In "working", name one thing that genuinely works, in one sentence. No generic praise, and explain any art term you use. If the photo is too blurry or badly cropped to judge, say so in "working" and give notes on photographing instead.
         Give 2 or 3 notes, each title at most 8 words and each fix 1-2 sentences. The drill has 3-4 short steps.
         """
     }

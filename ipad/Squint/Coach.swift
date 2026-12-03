@@ -3,17 +3,24 @@ import UIKit
 struct Tone {
     let name: String
     let grade: String
+    var hint: String = ""
 }
 
 enum Tones {
     static func list(_ n: Int) -> [Tone] {
         switch n {
-        case 3: return [Tone(name: "Light", grade: "Paper or 2H"), Tone(name: "Halftone", grade: "HB"), Tone(name: "Shadow", grade: "4B")]
-        case 4: return [Tone(name: "Highlight", grade: "Leave paper"), Tone(name: "Light", grade: "2H"),
-                        Tone(name: "Halftone", grade: "HB"), Tone(name: "Shadow", grade: "4B")]
-        default: return [Tone(name: "Highlight", grade: "Leave paper"), Tone(name: "Light", grade: "2H"),
-                         Tone(name: "Halftone", grade: "HB"), Tone(name: "Core shadow", grade: "2B"),
-                         Tone(name: "Darkest accent", grade: "6B")]
+        case 3: return [Tone(name: "Light", grade: "2H", hint: "Bare paper or a 2H pencil"),
+                        Tone(name: "Middle grey", grade: "HB", hint: "HB pencil"),
+                        Tone(name: "Dark", grade: "4B", hint: "4B pencil")]
+        case 4: return [Tone(name: "White", grade: "paper", hint: "Leave the paper bare"),
+                        Tone(name: "Light grey", grade: "2H", hint: "2H pencil, light touch"),
+                        Tone(name: "Middle grey", grade: "HB", hint: "HB pencil"),
+                        Tone(name: "Dark", grade: "4B", hint: "4B pencil")]
+        default: return [Tone(name: "White", grade: "paper", hint: "Leave the paper bare"),
+                         Tone(name: "Light grey", grade: "2H", hint: "2H pencil, light touch"),
+                         Tone(name: "Middle grey", grade: "HB", hint: "HB pencil"),
+                         Tone(name: "Dark grey", grade: "2B", hint: "2B pencil"),
+                         Tone(name: "Darkest", grade: "6B", hint: "6B pencil, in layers")]
         }
     }
 }
@@ -71,11 +78,12 @@ enum Coach {
             "Shade the whole circle with light HB strokes, going around the highlight, not over it.",
             "Add a second layer on the side away from the light.",
             "Use a kneaded eraser to clean the highlight back to bare paper."]),
-        "sphere": Drill(name: "Three-value sphere", minutes: 15, steps: [
-            "Draw a circle and a light direction arrow next to it.",
-            "Block in only three tones: paper white, one middle grey, one dark.",
-            "Add the cast shadow on the table, darkest right under the ball.",
-            "Photograph it and check it here again to see if the match goes up."])
+        "sphere": Drill(name: "Three-shade face", minutes: 15, steps: [
+            "Draw an egg shape for the head and an arrow showing light from the upper left.",
+            "Block in only three shades: bare paper for the lit side, one middle grey, and one dark for the shadow side.",
+            "Add the shadows that the nose, brow and chin throw on the side away from the light.",
+            "Check it with Squint again and see if your score goes up."
+        ])
     ]
 
     static let regionNames = ["top left", "top", "top right", "left side", "middle", "right side",
@@ -126,8 +134,8 @@ enum Coach {
                           regions: (0..<9).map { (light: regL[$0], dark: regD[$0]) },
                           darkest: darkestOf(drawCount), refDarkest: darkestOf(refArea.map { $0 * Float(N) }))
         let (notes, drillKey) = measuredNotes(stats, n: n)
-        let focus = notes.first ?? Note(title: "Refine the edges between tones",
-                                        body: "Your tones already match. Tonight, compare where one tone meets the next: is the edge sharp or soft in the reference?")
+        let focus = notes.first ?? Note(title: "Refine the edges between shades",
+                                        body: "Your shades already match. Tonight, look at where one shade meets the next: is the edge sharp or soft in the photo?")
         return Comparison(levels: lv, cells: cells, stats: stats, working: workingNote(stats, n: n),
                           notes: notes, focus: focus, drill: drills[drillKey]!)
     }
@@ -137,7 +145,7 @@ enum Coach {
         let T = Tones.list(n)
         let pct = Int((st.match * 100).rounded())
         if st.match >= 0.7 {
-            return "About \(pct)% of your drawing sits in the same tone as the reference, so your big light and shadow shapes are working."
+            return "About \(pct)% of your drawing sits in the same shade as the photo, so your big light and shadow shapes are working."
         }
         var best = -1
         var bestErr: Float = 9
@@ -146,15 +154,15 @@ enum Coach {
             best = l
         }
         if best >= 0 && bestErr < 0.35 {
-            return "Your \(T[best].name.lowercased()) areas closely match the reference. Keep handling them the same way."
+            return "Your \(T[best].name.lowercased()) areas closely match the photo. Keep handling them the same way."
         }
         if st.darkest >= st.refDarkest && st.refDarkest > 0 {
-            return "You reached the reference's darkest tone (\(T[st.refDarkest].name.lowercased())), which many beginners hold back on."
+            return "You reached the photo's darkest shade (\(T[st.refDarkest].name.lowercased())), which many beginners hold back on."
         }
         if st.tooDark < 0.05 {
             return "You kept your lights clean: almost nothing in the drawing is darker than it should be."
         }
-        return "\(pct)% of the drawing already matches the reference's tones, a solid base to build on."
+        return "\(pct)% of the drawing already matches the photo's shades, a solid base to build on."
     }
 
     static func measuredNotes(_ st: Stats, n: Int) -> ([Note], String) {
@@ -163,7 +171,7 @@ enum Coach {
         var drill = "sphere"
         if st.darkest < st.refDarkest {
             notes.append(Note(title: "Push your darkest darks",
-                              body: "Your darkest marks only reach \(T[st.darkest].name). The reference goes down to \(T[st.refDarkest].name). Switch to a \(T[st.refDarkest].grade) pencil and build it up in two or three layers instead of pressing hard once."))
+                              body: "Your darkest marks only reach \(T[st.darkest].name). The photo goes down to \(T[st.refDarkest].name). Switch to a \(T[st.refDarkest].grade) pencil and build it up in two or three layers instead of pressing hard once."))
             drill = "scale"
         }
         var lightShadows: [String] = []
@@ -172,7 +180,7 @@ enum Coach {
         }
         if !lightShadows.isEmpty {
             notes.append(Note(title: "Your shadows are too light",
-                              body: lightShadows.joined(separator: "; ") + ". Squint at the reference and match how dark those shapes look, not how dark feels safe."))
+                              body: lightShadows.joined(separator: "; ") + ". Squint at the photo and match how dark those shapes look, not how dark feels safe."))
         }
         var burned: [String] = []
         for (l, p) in st.perTone.enumerated() where l <= 1 && p.share > 0.02 && p.mean >= 0.5 { burned.append(T[l].name) }
@@ -186,7 +194,7 @@ enum Coach {
         if bv > 0 && notes.count < 3 {
             let way = st.regions[bi].light >= st.regions[bi].dark ? "too light" : "too dark"
             notes.append(Note(title: "Look again at the \(regionNames[bi])",
-                              body: "That part of the drawing has the biggest difference from the reference. Most of it is \(way)."))
+                              body: "That part of the drawing has the biggest difference from the photo. Most of it is \(way)."))
         }
         return (Array(notes.prefix(3)), drill)
     }

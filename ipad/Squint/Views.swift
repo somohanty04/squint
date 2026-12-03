@@ -1,8 +1,47 @@
 import SwiftUI
 import PhotosUI
 
+/// Feedback meanings only: ultramarine = shade darker, burnt orange = too dark.
 let squintBlue = Color(uiColor: .squintBlue)
 let squintOrange = Color(uiColor: .squintOrange)
+
+// MARK: Palette (art-studio sketchbook: cream paper, paint-tube step colours)
+
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+enum Palette {
+    private static func dyn(_ light: UInt32, _ dark: UInt32) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
+    }
+    static let paper = dyn(0xF4ECDD, 0x1E1915)
+    static let paper2 = dyn(0xEADFCB, 0x29221C)
+    static let surface = dyn(0xFFFBF3, 0x2A231D)
+    static let ink = dyn(0x2A221C, 0xF2E9DA)
+    static let muted = dyn(0x6A5C4E, 0xBDAE99)
+    static let onColor = dyn(0xFFFBF3, 0x1E1915)
+    static let sage = dyn(0x52704A, 0xA3C292), sageSoft = dyn(0xE3EAD8, 0x2C3527)
+    static let ochreDeep = dyn(0x8A5D08, 0x9A6A12)
+    static let ochre = dyn(0xC28A1E, 0xE4B452), ochreSoft = dyn(0xF7E7C2, 0x3B3019), ochreInk = dyn(0x7A5306, 0xE4B452)
+    static let rose = dyn(0xA3466B, 0xE790B2), roseSoft = dyn(0xF6E1E8, 0x3B2531)
+    static let ultraSoft = dyn(0xE1E6F6, 0x232B46), siennaSoft = dyn(0xF8E0D2, 0x40271B)
+    static let sienna = dyn(0xBD5226, 0xF09466), ultra = dyn(0x3550A8, 0x97ACF0)
+
+    struct Step { let color: Color; let soft: Color; let onColor: Color; let title: String; let sub: String }
+    static let steps = [
+        Step(color: sage, soft: sageSoft, onColor: onColor, title: "Pick a photo", sub: "to draw from"),
+        Step(color: ochre, soft: ochreSoft, onColor: dyn(0x2A1E05, 0x1E1915), title: "Draw & snap", sub: "a photo of your drawing"),
+        Step(color: rose, soft: roseSoft, onColor: onColor, title: "See what to fix", sub: "darker here, lighter there")
+    ]
+}
+
+extension Font {
+    static func serif(_ size: CGFloat) -> Font { .system(size: size, weight: .regular, design: .serif) }
+}
 
 @main
 struct SquintApp: App {
@@ -15,32 +54,45 @@ struct ContentView: View {
     @StateObject private var model = AppModel()
 
     var body: some View {
+        let st = Palette.steps[model.step]
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 36) {
-                        Text("A value coach for pencil drawing. See where the lights and shadows go, then check a photo of your drawing against the reference.")
-                            .font(.title3)
-                            .foregroundStyle(.secondary)
-                        ReferenceSection()
-                        Divider()
-                        DrawingSection().id("drawing")
-                        Divider()
-                        FeedbackSection().id("feedback")
+                    VStack(alignment: .leading, spacing: 0) {
+                        Color.clear.frame(height: 0).id("top")
+                        Text("Learn to shade with a pencil. Draw from a photo, snap your drawing, and see exactly where to go darker or lighter.")
+                            .font(.title3).foregroundStyle(Palette.muted)
+                            .frame(maxWidth: 620, alignment: .leading)
+                            .padding(.bottom, 22)
+                        StepTabs()
+                        Group {
+                            switch model.step {
+                            case 0: ReferenceSection()
+                            case 1: DrawingSection()
+                            default: FeedbackSection()
+                            }
+                        }
+                        .padding(.horizontal, 28).padding(.top, 26).padding(.bottom, 30)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Palette.surface, in: UnevenRoundedRectangle(bottomLeadingRadius: 22, bottomTrailingRadius: 22))
+                        .shadow(color: .brown.opacity(0.18), radius: 16, y: 8)
                     }
-                    .padding(.horizontal, 28)
-                    .padding(.vertical, 20)
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 16)
                     .frame(maxWidth: 1200)
                     .frame(maxWidth: .infinity)
                 }
+                .background(Palette.paper)
                 .onChange(of: model.scrollRequest) { _, r in
                     withAnimation { proxy.scrollTo(r.id, anchor: .top) }
                 }
             }
             .navigationTitle("Squint")
+            .toolbarBackground(Palette.paper, for: .navigationBar)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { model.showHistory = true } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+                    Button { model.showHistory = true } label: { Label("My progress", systemImage: "clock.arrow.circlepath").labelStyle(.titleAndIcon) }
+                    Button { model.showGuide = true } label: { Label("How it works", systemImage: "questionmark.circle").labelStyle(.titleAndIcon) }
                     Button { model.showSettings = true } label: { Label("Settings", systemImage: "gearshape") }
                 }
             }
@@ -50,9 +102,49 @@ struct ContentView: View {
             .sheet(isPresented: $model.showConsent) { ConsentView().environmentObject(model) }
             .sheet(isPresented: $model.showGuide) { GuideView().environmentObject(model).interactiveDismissDisabled() }
         }
-        .tint(squintBlue)
+        .tint(st.color)
         .environmentObject(model)
         .task { model.loadExamplesIfNeeded() }
+    }
+}
+
+// MARK: Step tabs (sketchbook index tabs)
+
+struct StepTabs: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<3, id: \.self) { i in
+                let s = Palette.steps[i], on = model.step == i
+                Button { withAnimation(.easeOut(duration: 0.2)) { model.step = i } } label: {
+                    HStack(spacing: 12) {
+                        Text("\(i + 1)").font(.serif(19))
+                            .frame(width: 36, height: 36)
+                            .foregroundStyle(on ? s.onColor : s.color)
+                            .background(on ? s.color : Palette.surface, in: Circle())
+                            .overlay(Circle().stroke(s.color, lineWidth: 2))
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(s.title).font(.headline)
+                            Text(s.sub).font(.footnote).foregroundStyle(Palette.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(on ? Palette.ink : Palette.muted)
+                    .padding(.horizontal, 16).padding(.vertical, 14)
+                    .frame(maxWidth: .infinity)
+                    .background(on ? Palette.surface : Palette.paper2,
+                                in: UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16))
+                    .overlay(alignment: .top) {
+                        UnevenRoundedRectangle(topLeadingRadius: 16, topTrailingRadius: 16)
+                            .fill(on ? s.color : .clear).frame(height: 5)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Step \(i + 1): \(s.title)")
+                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+            }
+        }
     }
 }
 
@@ -68,50 +160,81 @@ struct StepLayout<L: View, R: View>: View {
     }
     var body: some View {
         if hs == .regular {
-            HStack(alignment: .top, spacing: 28) {
+            HStack(alignment: .top, spacing: 32) {
                 left.frame(maxWidth: .infinity)
-                right.frame(width: 360)
+                right.frame(width: 380)
             }
         } else {
-            VStack(alignment: .leading, spacing: 20) { left; right }
+            VStack(alignment: .leading, spacing: 22) { left; right }
         }
     }
 }
 
-struct StepHeader: View {
-    let number: Int
+struct StepIntro: View {
     let title: String
     let detail: String
     var example = false
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("STEP \(number)").font(.caption.monospaced()).foregroundStyle(squintBlue)
-                Text(title).font(.title2.weight(.semibold))
+                Text(title).font(.serif(32))
                 if example {
-                    Text("EXAMPLE").font(.caption2.monospaced())
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(squintBlue.opacity(0.12), in: Capsule())
-                        .foregroundStyle(squintBlue)
+                    Text("Example").font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 3)
+                        .background(Palette.paper2, in: Capsule())
                 }
             }
-            Text(detail).foregroundStyle(.secondary)
+            Text(detail).font(.title3).foregroundStyle(Palette.muted).frame(maxWidth: 640, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.bottom, 22)
     }
 }
 
 struct FieldLabel: View {
     let text: String
-    var body: some View {
-        Text(text.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-    }
+    var body: some View { Text(text).font(.subheadline.weight(.bold)) }
 }
 
 struct Framed: ViewModifier {
     func body(content: Content) -> some View {
-        content
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(.separator)))
+        content.clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct BigButton: ButtonStyle {
+    let bg: Color
+    let fg: Color
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .foregroundStyle(fg)
+            .background(bg.opacity(configuration.isPressed ? 0.85 : 1), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct Panel: ViewModifier {
+    let color: Color
+    var pad: CGFloat = 16
+    func body(content: Content) -> some View {
+        content.padding(pad).frame(maxWidth: .infinity, alignment: .leading)
+            .background(color, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+struct MoreDisclosure<C: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> C
+    @State private var open = false
+    var body: some View {
+        DisclosureGroup(isExpanded: $open) {
+            VStack(alignment: .leading, spacing: 16) { content() }.padding(.top, 10)
+        } label: {
+            Text(title).font(.headline).foregroundStyle(Palette.ink)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(Palette.paper, in: RoundedRectangle(cornerRadius: 14))
     }
 }
 
@@ -131,6 +254,7 @@ struct ImageSourceButtons: View {
             PhotosPicker(selection: $item, matching: .images) { Label(photosTitle, systemImage: "photo") }
                 .buttonStyle(.borderedProminent)
         }
+        .controlSize(.large)
         .onChange(of: item) { _, newItem in
             guard let newItem else { return }
             Task {
@@ -176,42 +300,53 @@ struct ReferenceSection: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            StepHeader(number: 1, title: "Reference and value map",
-                       detail: "Pick a photo to draw from. The value map groups it into a few tones so you can see the big shapes of light and shadow, the way artists squint at a subject.",
-                       example: model.refIsExample)
+        VStack(alignment: .leading, spacing: 0) {
+            StepIntro(title: "Pick a photo to draw from",
+                      detail: "Squint turns your photo into a few simple shades of grey, so you can see the big shapes of light and shadow before you start. (Artists do this by squinting, hence the name.)",
+                      example: model.refIsExample)
             StepLayout {
-                Group {
+                VStack(alignment: .leading, spacing: 10) {
                     if let img = model.refDisplay {
                         Image(uiImage: img).resizable().interpolation(.medium).scaledToFit().modifier(Framed())
-                            .accessibilityLabel("Reference shown as \(model.refView.rawValue.lowercased())")
+                            .accessibilityLabel("Your photo, shown as \(model.refView.rawValue.lowercased())")
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 300)
                     }
+                    Text("The yellow dot and arrow show where the light comes from.").font(.subheadline).foregroundStyle(Palette.muted)
                 }
             } right: {
                 VStack(alignment: .leading, spacing: 18) {
-                    ImageSourceButtons(photosTitle: "Choose photo") { model.setRef($0, example: false) }
-                    Button("Use example") { model.useExampleRef() }.buttonStyle(.bordered)
-                    VStack(alignment: .leading, spacing: 8) {
-                        FieldLabel(text: "Show")
-                        Picker("Show", selection: $model.refView) {
-                            ForEach(AppModel.RefView.allCases, id: \.self) { Text($0.rawValue) }
-                        }.pickerStyle(.segmented)
-                    }
-                    VStack(alignment: .leading, spacing: 8) {
-                        FieldLabel(text: "Tones")
-                        Picker("Tones", selection: $model.tones) {
-                            ForEach([3, 4, 5], id: \.self) { Text("\($0)") }
-                        }.pickerStyle(.segmented)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        FieldLabel(text: "Squint")
-                        Slider(value: $model.squint, in: 0...10, step: 1)
-                        Text("More squint hides detail so only the big tone shapes stay.").font(.footnote).foregroundStyle(.secondary)
-                    }
+                    ImageSourceButtons(photosTitle: "Choose a photo") { model.setRef($0, example: false) }
+                    Button("Use the example face") { model.useExampleRef() }.buttonStyle(.bordered).controlSize(.large)
                     LightCallout()
-                    ToneLegend()
+                    VStack(alignment: .leading, spacing: 8) {
+                        FieldLabel(text: "The shades in this photo, light to dark")
+                        ToneLegend()
+                        Text("Pencil letters: **H** pencils are hard and light, **B** pencils are soft and dark. Bigger numbers go further. Any pencil works to start.")
+                            .font(.footnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    MoreDisclosure(title: "Change how the map looks") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            FieldLabel(text: "Show")
+                            Picker("Show", selection: $model.refView) {
+                                ForEach(AppModel.RefView.allCases, id: \.self) { Text($0.rawValue) }
+                            }.pickerStyle(.segmented)
+                        }
+                        VStack(alignment: .leading, spacing: 8) {
+                            FieldLabel(text: "Number of shades")
+                            Picker("Number of shades", selection: $model.tones) {
+                                Text("3, easiest").tag(3); Text("4").tag(4); Text("5").tag(5)
+                            }.pickerStyle(.segmented)
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            FieldLabel(text: "Detail")
+                            Slider(value: $model.squint, in: 0...10, step: 1).accessibilityLabel("Detail")
+                            HStack { Text("More detail"); Spacer(); Text("Bigger, simpler shapes") }
+                                .font(.footnote).foregroundStyle(Palette.muted)
+                        }
+                    }
+                    Button { model.scroll(to: "drawing") } label: { Label("Next: draw it on paper", systemImage: "arrow.right") }
+                        .buttonStyle(BigButton(bg: Palette.sage, fg: Palette.onColor))
                 }
             }
         }
@@ -221,17 +356,20 @@ struct ReferenceSection: View {
 struct LightCallout: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        Group {
-            if let l = model.light {
-                Text("**Light comes from \(l.word).** Shadows fall on the opposite side. The yellow dot and arrow show the direction.")
-            } else {
-                Text("**Light direction is unclear.** Try a photo with one strong light, like a lamp or a window.")
+        HStack(spacing: 12) {
+            Image(systemName: "sun.max.fill").font(.title3)
+                .foregroundStyle(Color(uiColor: UIColor(hex: 0x5A3D00)))
+                .frame(width: 40, height: 40).background(Color(uiColor: UIColor(hex: 0xF3C34A)), in: Circle())
+            Group {
+                if let l = model.light {
+                    Text("**The light comes from \(l.word).** So shadows fall on the opposite side.")
+                } else {
+                    Text("**Can't tell where the light comes from.** A photo lit by one lamp or window works best.")
+                }
             }
+            .font(.subheadline).fixedSize(horizontal: false, vertical: true)
         }
-        .font(.subheadline)
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(squintBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
+        .modifier(Panel(color: Palette.ochreSoft, pad: 14))
     }
 }
 
@@ -239,24 +377,25 @@ struct ToneLegend: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         let tones = Tones.list(model.tones)
-        VStack(spacing: 0) {
+        VStack(spacing: 4) {
             ForEach(Array(tones.enumerated()), id: \.offset) { i, t in
                 HStack(spacing: 12) {
                     let g = Double(VP.toneGrey(i, model.tones)) / 255
-                    RoundedRectangle(cornerRadius: 4).fill(Color(white: g))
-                        .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color(.separator)))
-                        .frame(width: 28, height: 20)
-                    Text(t.name)
+                    RoundedRectangle(cornerRadius: 7).fill(Color(white: g))
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.black.opacity(0.12)))
+                        .frame(width: 34, height: 26)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(t.name).font(.body.weight(.semibold))
+                        Text(t.hint).font(.footnote).foregroundStyle(Palette.muted)
+                    }
                     Spacer()
-                    Text(t.grade).font(.caption.monospaced()).foregroundStyle(.secondary)
-                    Text(i < model.refArea.count ? "\(Int((model.refArea[i] * 100).rounded()))%" : "–")
-                        .font(.caption.monospaced()).monospacedDigit().frame(width: 40, alignment: .trailing)
+                    Text(i < model.refArea.count ? "\(Int((model.refArea[i] * 100).rounded()))% of photo" : "–")
+                        .font(.footnote).monospacedDigit().foregroundStyle(Palette.muted)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                if i < tones.count - 1 { Divider() }
+                .padding(.vertical, 4)
+                .accessibilityElement(children: .combine)
             }
         }
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -266,37 +405,66 @@ struct DrawingSection: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            StepHeader(number: 2, title: "Photo of your drawing",
-                       detail: "Draw on paper, then take a photo. Drag the four blue corners so they frame the same area as the reference. The app straightens the photo before comparing.",
-                       example: model.drawIsExample)
+        VStack(alignment: .leading, spacing: 0) {
+            StepIntro(title: "Draw it on paper, then take a photo",
+                      detail: "Use any pencil and paper. When you've finished shading, photograph your drawing so Squint can compare it with the photo from step 1.",
+                      example: model.drawIsExample)
             StepLayout {
-                CornerEditor()
+                VStack(alignment: .leading, spacing: 10) {
+                    CornerEditor()
+                    Label("Drag the white circles onto the four corners of your paper.", systemImage: "hand.draw")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
+                }
             } right: {
-                VStack(alignment: .leading, spacing: 16) {
-                    ImageSourceButtons(photosTitle: "Choose photo") { model.setPhoto($0, example: false) }
-                    Button("Use example") { model.useExamplePhoto() }.buttonStyle(.bordered)
-                    HStack {
-                        Button("Find paper edges") { model.findPaperEdges() }.buttonStyle(.bordered)
-                        Button("Reset corners") { model.resetCorners() }.buttonStyle(.bordered)
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HowToRow(n: 1, title: "Draw the photo from step 1", text: "Focus on light and shadow, not perfect outlines.")
+                        HowToRow(n: 2, title: "Take a photo from straight above", text: "In even light, with no shadow from your iPad or hand.")
+                        HowToRow(n: 3, title: "Line up the corners", text: "Squint finds the paper for you. Fix it by dragging if needed.")
                     }
-                    if let p = model.warpProblem { Text(p).font(.footnote).foregroundStyle(squintOrange) }
-                    Text("Shoot from straight above in even light, with no shadow from your iPad across the page. Frame the drawing the same way as the reference.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                    Button { model.checkTapped() } label: { Label("Check my values", systemImage: "checkmark.circle") }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                    Text(checkNote).font(.caption).foregroundStyle(.secondary)
+                    ImageSourceButtons(photosTitle: "Choose a photo") { model.setPhoto($0, example: false) }
+                        .tint(Palette.ochreDeep)
+                    Button("Use the example drawing") { model.useExamplePhoto() }.buttonStyle(.bordered).controlSize(.large).tint(Palette.ochreDeep)
+                    if let p = model.warpProblem { Text(p).font(.footnote).foregroundStyle(Palette.sienna) }
+                    MoreDisclosure(title: "Corners look wrong?") {
+                        HStack {
+                            Button("Find the paper again") { model.findPaperEdges() }.buttonStyle(.bordered)
+                            Button("Reset corners") { model.resetCorners() }.buttonStyle(.bordered)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Button { model.checkTapped() } label: { Label("Check my drawing", systemImage: "checkmark") }
+                            .buttonStyle(BigButton(bg: Palette.ochre, fg: Palette.steps[1].onColor))
+                        Text(checkNote).font(.footnote).foregroundStyle(Palette.muted)
+                    }
+                    Button { model.scroll(to: "reference") } label: { Label("Back to the photo", systemImage: "arrow.left") }
+                        .buttonStyle(.borderless).foregroundStyle(Palette.ink)
                 }
             }
         }
     }
 }
 
+struct HowToRow: View {
+    let n: Int
+    let title: String
+    let text: String
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(n)").font(.serif(15)).frame(width: 30, height: 30).background(Palette.ochreSoft, in: Circle())
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.body.weight(.semibold))
+                Text(text).font(.subheadline).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 extension DrawingSection {
     var checkNote: String {
         if model.drawIsExample { return "Checks on the example are always free." }
-        if model.unlocked { return "Unlocked. Every check is saved to History on this iPad." }
+        if model.unlocked { return "Unlocked. Every check is saved to My progress on this iPad." }
         let n = model.freeChecksLeft
         return n == 0 ? "Free checks used. Unlock once for \(Prefs.price), no subscription."
                       : "\(n) free check\(n == 1 ? "" : "s") left, then one \(Prefs.price) purchase. No subscription."
@@ -363,28 +531,30 @@ struct FeedbackSection: View {
     @EnvironmentObject var model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            StepHeader(number: 3, title: "Feedback",
-                       detail: "Blue hatching marks areas to make darker. Orange marks areas to keep lighter.")
+        VStack(alignment: .leading, spacing: 0) {
+            StepIntro(title: "See what to fix",
+                      detail: "Squint laid your drawing over the photo and compared the shading, area by area. Start with the pink card: one thing to practise tonight.")
             StepLayout {
                 VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        KeyChip(text: "Shade darker here", bg: Palette.ultraSoft) {
+                            Hatch().stroke(squintBlue, lineWidth: 2)
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(squintBlue, lineWidth: 2))
+                        }
+                        KeyChip(text: "Too dark, lighten here", bg: Palette.siennaSoft) {
+                            RoundedRectangle(cornerRadius: 5).fill(squintOrange.opacity(0.25))
+                                .overlay(RoundedRectangle(cornerRadius: 5).stroke(squintOrange, lineWidth: 2.5))
+                        }
+                    }
                     if let img = model.feedbackDisplay {
                         Image(uiImage: img).resizable().interpolation(.medium).scaledToFit().modifier(Framed())
                             .accessibilityLabel(feedbackA11y)
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 300)
                     }
-                    Picker("View", selection: $model.fbView) {
+                    Picker("What the picture shows", selection: $model.fbView) {
                         ForEach(AppModel.FBView.allCases, id: \.self) { Text($0.rawValue) }
                     }.pickerStyle(.segmented)
-                    HStack(spacing: 18) {
-                        Label { Text("Go darker") } icon: {
-                            RoundedRectangle(cornerRadius: 3).fill(squintBlue.opacity(0.3)).overlay(RoundedRectangle(cornerRadius: 3).stroke(squintBlue)).frame(width: 14, height: 14)
-                        }
-                        Label { Text("Keep lighter") } icon: {
-                            RoundedRectangle(cornerRadius: 3).fill(squintOrange.opacity(0.2)).overlay(RoundedRectangle(cornerRadius: 3).stroke(squintOrange, lineWidth: 2)).frame(width: 14, height: 14)
-                        }
-                    }.font(.footnote).foregroundStyle(.secondary)
                 }
             } right: {
                 VStack(alignment: .leading, spacing: 18) {
@@ -393,22 +563,22 @@ struct FeedbackSection: View {
                     } else if let c = model.comparison {
                         if !model.photoProblems.isEmpty {
                             Label("This photo may give less accurate feedback.", systemImage: "exclamationmark.triangle")
-                                .font(.footnote).foregroundStyle(squintOrange)
+                                .font(.footnote).foregroundStyle(Palette.sienna)
                         }
+                        ScoreCard(c: c, tones: Tones.list(model.tones))
                         WorkingCard(text: c.working)
                         FocusCard(note: c.focus)
-                        StatsGrid(c: c, tones: Tones.list(model.tones))
+                        DrillCard(heading: "Warm-up", drill: c.drill)
                         if c.notes.count > 1 {
-                            VStack(alignment: .leading, spacing: 8) {
-                                FieldLabel(text: "Also worth a look")
+                            MoreDisclosure(title: c.notes.count == 2 ? "1 more thing to look at" : "\(c.notes.count - 1) more things to look at") {
                                 ForEach(c.notes.dropFirst()) { NoteCard(title: $0.title, place: $0.place, bodyText: $0.body) }
                             }
                         }
-                        DrillCard(heading: "Today's drill", drill: c.drill)
                         SavedLine()
-                        Divider()
-                        ClaudePanel()
                     }
+                    ClaudePanel()
+                    Button { model.scroll(to: "drawing") } label: { Label("Try again with a new photo", systemImage: "camera") }
+                        .buttonStyle(.bordered).controlSize(.large)
                 }
             }
         }
@@ -417,9 +587,32 @@ struct FeedbackSection: View {
 
 extension FeedbackSection {
     var feedbackA11y: String {
-        guard let c = model.comparison else { return "Feedback map" }
+        guard let c = model.comparison else { return "Feedback picture" }
         let st = c.stats
-        return "Feedback map. \(Int((st.match * 100).rounded())) percent of values match. \(Int((st.tooLight * 100).rounded())) percent should be darker, shown with blue hatching. \(Int((st.tooDark * 100).rounded())) percent should be lighter, shown with orange outlined boxes."
+        return "Feedback picture. \(Int((st.match * 100).rounded())) percent of your shading matches. \(Int((st.tooLight * 100).rounded())) percent should be darker, shown with blue lines. \(Int((st.tooDark * 100).rounded())) percent is too dark, shown with orange boxes."
+    }
+}
+
+struct Hatch: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        var x = -r.height
+        while x < r.width { p.move(to: CGPoint(x: r.minX + x, y: r.maxY)); p.addLine(to: CGPoint(x: r.minX + x + r.height, y: r.minY)); x += 5 }
+        return p
+    }
+}
+
+struct KeyChip<S: View>: View {
+    let text: String
+    let bg: Color
+    @ViewBuilder let swatch: () -> S
+    var body: some View {
+        HStack(spacing: 10) {
+            swatch().frame(width: 22, height: 22).clipShape(RoundedRectangle(cornerRadius: 5))
+            Text(text).font(.subheadline.weight(.semibold))
+        }
+        .padding(.leading, 10).padding(.trailing, 14).padding(.vertical, 8)
+        .background(bg, in: Capsule())
     }
 }
 
@@ -427,37 +620,70 @@ struct PhotoWarning: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("Retake the photo for accurate feedback", systemImage: "camera.badge.ellipsis")
-                .font(.headline)
+            Text("Let's retake that photo first").font(.title3.weight(.bold))
+            Text("Feedback from this photo could be wrong, because:").font(.subheadline)
             ForEach(model.photoProblems, id: \.self) { p in
                 HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(squintOrange)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.sienna)
                     Text(p).fixedSize(horizontal: false, vertical: true)
                 }.font(.subheadline)
             }
             HStack {
-                Button("Retake in step 2") { model.scroll(to: "drawing") }.buttonStyle(.borderedProminent)
+                Button { model.scroll(to: "drawing") } label: { Label("Retake photo", systemImage: "camera") }.buttonStyle(.borderedProminent)
                 Button("Show feedback anyway") { model.showFeedbackAnyway = true }.buttonStyle(.bordered)
             }
+            .padding(.top, 4)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(squintOrange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(squintOrange.opacity(0.6)))
+        .modifier(Panel(color: Palette.siennaSoft, pad: 18))
+    }
+}
+
+struct ScoreCard: View {
+    let c: Comparison
+    let tones: [Tone]
+    var body: some View {
+        let st = c.stats
+        let m = Int((st.match * 100).rounded()), l = Int((st.tooLight * 100).rounded()), d = max(0, 100 - m - l)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("\(m)%").font(.serif(46)).monospacedDigit()
+                Text("of your shading matches the photo").font(.headline)
+            }
+            GeometryReader { g in
+                HStack(spacing: 0) {
+                    Palette.sage.frame(width: g.size.width * CGFloat(m) / 100)
+                    Palette.ultra.frame(width: g.size.width * CGFloat(l) / 100)
+                    Palette.sienna.frame(width: g.size.width * CGFloat(d) / 100)
+                }
+            }
+            .frame(height: 16).background(Palette.paper2).clipShape(Capsule())
+            HStack(spacing: 16) {
+                dot(Palette.sage, "Matches", m); dot(Palette.ultra, "Too light", l); dot(Palette.sienna, "Too dark", d)
+            }
+            .font(.footnote).foregroundStyle(Palette.muted)
+            if st.darkest < tones.count, st.refDarkest < tones.count {
+                Text(st.darkest < st.refDarkest
+                     ? "Your darkest shade: \(tones[st.darkest].name.lowercased()). The photo goes down to \(tones[st.refDarkest].name.lowercased())."
+                     : "You reached the photo's darkest shade (\(tones[st.refDarkest].name.lowercased())).")
+                    .font(.footnote).foregroundStyle(Palette.muted)
+            }
+        }
+        .modifier(Panel(color: Palette.paper, pad: 18))
+        .accessibilityElement(children: .combine)
+    }
+    private func dot(_ c: Color, _ t: String, _ v: Int) -> some View {
+        HStack(spacing: 6) { Circle().fill(c).frame(width: 10, height: 10); Text(t); Text("\(v)%").bold().foregroundStyle(Palette.ink).monospacedDigit() }
     }
 }
 
 struct WorkingCard: View {
     let text: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Label("What's working", systemImage: "hand.thumbsup").font(.subheadline.weight(.semibold)).foregroundStyle(.green)
-            Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 6) {
+            Label("What's working", systemImage: "star").font(.subheadline.weight(.bold)).foregroundStyle(Palette.sage)
+            Text(text).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(alignment: .leading) { Rectangle().fill(.green).frame(width: 3) }
+        .modifier(Panel(color: Palette.sageSoft))
         .accessibilityElement(children: .combine)
     }
 }
@@ -466,14 +692,11 @@ struct FocusCard: View {
     let note: Note
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("TONIGHT'S ONE THING").font(.caption.weight(.bold)).foregroundStyle(squintBlue)
-            Text(note.title).font(.title3.weight(.semibold))
-            Text(note.body).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+            Label("Tonight's one thing", systemImage: "pencil").font(.subheadline.weight(.bold)).foregroundStyle(Palette.rose)
+            Text(note.title).font(.serif(24))
+            Text(note.body).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(squintBlue.opacity(0.1), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(squintBlue, lineWidth: 2))
+        .modifier(Panel(color: Palette.roseSoft, pad: 20))
         .accessibilityElement(children: .combine)
     }
 }
@@ -483,41 +706,11 @@ struct SavedLine: View {
     var body: some View {
         if model.lastSavedID != nil {
             HStack {
-                Label("Saved to History on this iPad", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(.secondary)
+                Label("Saved to My progress on this iPad", systemImage: "checkmark.circle").font(.footnote).foregroundStyle(Palette.muted)
                 Spacer()
-                Button("See progress") { model.showHistory = true }.font(.footnote)
+                Button("See my progress") { model.showHistory = true }.font(.footnote.weight(.semibold))
             }
         }
-    }
-}
-
-struct StatsGrid: View {
-    let c: Comparison
-    let tones: [Tone]
-    var body: some View {
-        let st = c.stats
-        let darkest = st.darkest < tones.count ? tones[st.darkest].name : "–"
-        let refDarkest = st.refDarkest < tones.count ? tones[st.refDarkest].name : "–"
-        let items: [(String, String)] = [
-            ("\(Int((st.match * 100).rounded()))%", "Values that match"),
-            ("\(Int((st.tooLight * 100).rounded()))%", "Area too light"),
-            ("\(Int((st.tooDark * 100).rounded()))%", "Area too dark"),
-            (darkest, "Darkest tone you reached (reference: \(refDarkest))")
-        ]
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 1), GridItem(.flexible(), spacing: 1)], spacing: 1) {
-            ForEach(items, id: \.1) { v, k in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(v).font(.title2.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                    Text(k).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
-                .background(Color(.systemBackground))
-            }
-        }
-        .background(Color(.separator))
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(.separator)))
     }
 }
 
@@ -526,14 +719,12 @@ struct NoteCard: View {
     let place: String?
     let bodyText: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.subheadline.weight(.semibold))
-            if let place, !place.isEmpty { Text(place).font(.caption.monospaced()).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).font(.body.weight(.bold))
+            if let place, !place.isEmpty { Text(place).font(.footnote).foregroundStyle(Palette.muted) }
             Text(bodyText).font(.subheadline).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
     }
 }
 
@@ -542,8 +733,8 @@ struct DrillCard: View {
     let drill: Drill
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("\(heading): \(drill.name)").font(.subheadline.weight(.semibold))
-            Text("\(drill.minutes) minutes").font(.caption.monospaced()).foregroundStyle(squintBlue)
+            Text("\(heading): \(drill.name)").font(.headline)
+            Text("\(drill.minutes) minutes").font(.footnote.weight(.semibold)).foregroundStyle(Palette.ochreInk)
             ForEach(Array(drill.steps.enumerated()), id: \.offset) { i, s in
                 HStack(alignment: .top, spacing: 6) {
                     Text("\(i + 1).").monospacedDigit()
@@ -551,9 +742,7 @@ struct DrillCard: View {
                 }.font(.subheadline)
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(squintBlue, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+        .modifier(Panel(color: Palette.ochreSoft))
     }
 }
 
@@ -561,17 +750,17 @@ struct ClaudePanel: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Coach notes from Claude").font(.title3.weight(.semibold))
+            Text("Want a second opinion?").font(.serif(21))
             if !model.hasAPIKey {
-                Text("Claude looks at both photos and the measurements and writes notes in plain words. Add your Anthropic API key in Settings to turn this on.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("Claude can look at both photos and write coaching notes in plain words. Add your Anthropic API key in Settings to turn this on.")
+                    .font(.subheadline).foregroundStyle(Palette.muted)
                 Button("Open Settings") { model.showSettings = true }.buttonStyle(.bordered)
             } else {
                 switch model.aiState {
                 case .idle:
-                    Text("Optional. Claude looks at both photos and the measurements and writes notes in plain words. You'll be asked before anything is sent.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button { model.askClaude() } label: { Label("Ask Claude for coach notes", systemImage: "sparkles") }
+                    Text("Optional. Claude looks at both photos and writes notes in plain words. You'll be asked before anything is sent.")
+                        .font(.subheadline).foregroundStyle(Palette.muted)
+                    Button { model.askClaude() } label: { Label("Ask Claude for notes", systemImage: "sparkles") }
                         .buttonStyle(.borderedProminent)
                 case .loading:
                     HStack(spacing: 12) {
@@ -581,22 +770,23 @@ struct ClaudePanel: View {
                         Button("Stop") { model.cancelClaude() }.buttonStyle(.bordered)
                     }
                 case .failed(let msg):
-                    Text(msg).font(.subheadline).foregroundStyle(squintOrange)
+                    Text(msg).font(.subheadline).foregroundStyle(Palette.sienna)
                     Button("Try again") { model.askClaude() }.buttonStyle(.bordered)
                 case .done(let r):
-                    Text(r.working).font(.subheadline)
-                        .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .leading) { Rectangle().fill(.green).frame(width: 3) }
+                    Text(r.working).font(.subheadline).modifier(Panel(color: Palette.sageSoft, pad: 12))
                     ForEach(Array(r.notes.enumerated()), id: \.offset) { _, n in
                         NoteCard(title: n.title, place: n.where, bodyText: n.fix)
                     }
-                    DrillCard(heading: "Claude's drill", drill: Drill(name: r.drill.name, minutes: r.drill.minutes, steps: r.drill.steps))
+                    DrillCard(heading: "Claude's warm-up", drill: Drill(name: r.drill.name, minutes: r.drill.minutes, steps: r.drill.steps))
                     Button("Ask again") { model.askClaude() }.buttonStyle(.bordered)
                 }
             }
-            Text("Your photos stay on this iPad. They are only sent to Claude when you ask for coach notes, and are never used to train AI.")
-                .font(.caption).foregroundStyle(.secondary)
+            Text("Your photos stay on this iPad. They are only sent to Claude when you ask for notes, and are never used to train AI.")
+                .font(.caption).foregroundStyle(Palette.muted)
         }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Palette.paper2, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])))
     }
 }
 
